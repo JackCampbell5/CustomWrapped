@@ -25,7 +25,10 @@ export default function Explore({ index, scopeId, tab: tabParam }) {
   const tab = tabs.find((t) => t.id === tabParam)?.id ?? 'overview';
   const go = (id) => navigate('explore', scopeId, id === 'overview' ? undefined : id);
 
-  useEffect(() => window.scrollTo({ top: 0 }), [tab, scopeId]);
+  // Braces matter: newer browsers return a Promise from scrollTo, which React would treat as a cleanup.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [tab, scopeId]);
 
   // Clicking a row in any list opens its history in Search.
   const pick = (x, kind) => {
