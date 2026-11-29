@@ -97,7 +97,7 @@ function MusicView({ s, index, onPick }) {
           <StatTile label="Artists" value={f.int(t.uniqueArtists)} />
           <StatTile label="Songs" value={f.int(t.uniqueTracks)} />
           <StatTile label="Active days" value={f.int(h.activeDays)} note={`${f.int(h.avgMinutesPerActiveDay)} min per day`} />
-          <StatTile label="Skip rate" value={`${t.skipRatePct}%`} note={s.skipSource === 'inferred' ? 'plays under 30s' : 'reported skips'} />
+          <StatTile label="Skip rate" value={`${t.skipRatePct}%`} note={s.skipSource === 'inferred' ? 'plays under 30s' : 'forward button'} />
         </div>
         {s.topArtist && (
           <Card className="mt-3">
@@ -283,7 +283,7 @@ function Extended({ s, index }) {
       ) : (
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
           {ex.shufflePct != null && <StatTile label="On shuffle" value={`${ex.shufflePct}%`} />}
-          <StatTile label="Skip rate" value={`${ex.skipRatePct}%`} note="reported skips" />
+          <StatTile label="Skip rate" value={`${ex.skipRatePct}%`} note="forward button" />
           {ex.offlinePct != null && <StatTile label="Offline" value={`${ex.offlinePct}%`} />}
           <StatTile label="Private session plays" value={f.int(ex.incognitoCount)} />
           <Card title="Devices" subtitle="Minutes and skip rate by platform" className="md:col-span-2">

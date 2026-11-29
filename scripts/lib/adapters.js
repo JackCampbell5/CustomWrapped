@@ -1,6 +1,6 @@
-import { STREAM_MS } from './config.js';
+import { DEFAULT_COUNTRY, STREAM_MS } from './config.js';
 import { localParts, parseAccountTime, parseIsoUtc } from './time.js';
-import { norm, itemKey, isUnknownTrack, platformFamily } from './normalize.js';
+import { norm, itemKey, isUnknownTrack, platformFamily, countryCode } from './normalize.js';
 
 /**
  * One normalized listening event. Timestamps are END times (both exports record when playback stopped).
@@ -25,14 +25,14 @@ import { norm, itemKey, isUnknownTrack, platformFamily } from './normalize.js';
  * @property {string} trackKey     Normalized "artist|track" or "show|episode"
  * @property {string} artistKey    Normalized artist or show
  * @property {boolean} [unknown]   Spotify's "Unknown Artist / Unknown Track" placeholder
- * @property {boolean} [skipped]   extended: reported; account: inferred (< 30s)
+ * @property {boolean} [skipped]   extended: ended with the forward button; account: inferred (< 30s)
  * @property {boolean} [shuffle]
  * @property {boolean} [offline]
  * @property {boolean} [incognito]
  * @property {string} [reasonStart]
  * @property {string} [reasonEnd]
  * @property {string} [platform]   Family, e.g. "Android"
- * @property {string} [country]
+ * @property {string} [country]  ISO code; DEFAULT_COUNTRY when Spotify logged a placeholder
  * @property {'account'|'extended'} source
  */
 
@@ -120,14 +120,15 @@ export function fromExtended(r) {
   const ms = Math.max(0, Number(r.ms_played) || 0);
   const common = {
     msPlayed: ms,
-    skipped: r.skipped === true || r.reason_end === 'fwdbtn',
+    // Spotify's own `skipped` flag is never true before 2022, so one rule is used for every year.
+    skipped: r.reason_end === 'fwdbtn',
     shuffle: typeof r.shuffle === 'boolean' ? r.shuffle : undefined,
     offline: typeof r.offline === 'boolean' ? r.offline : undefined,
     incognito: typeof r.incognito_mode === 'boolean' ? r.incognito_mode : undefined,
     reasonStart: r.reason_start ?? undefined,
     reasonEnd: r.reason_end ?? undefined,
     platform: platformFamily(r.platform),
-    country: r.conn_country ?? undefined,
+    country: countryCode(r.conn_country, DEFAULT_COUNTRY), // placeholder codes (ZZ, A1...) -> DEFAULT_COUNTRY
     source: 'extended',
   };
   if (r.master_metadata_track_name) {

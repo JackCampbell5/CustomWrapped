@@ -76,9 +76,9 @@ npm run dev             # open the printed URL
 
 When Spotify emails the lifetime export, unzip it anywhere under `data/raw/` (e.g. `data/raw/Spotify Extended Streaming History/Streaming_History_Audio_*.json`) and re-run `npm run build:data`.
 
-- Overlapping rows from both exports are deduplicated, keeping the extended rows (same item, end times within ~90s).
+- Extended data wins wherever it has coverage: Account rows between its first and last play are ignored, so the Account export only adds plays outside that period. (Library, playlists and searches are still read.)
 - New years appear in the year picker, and the "All time" scope expands.
-- Extended-only stats switch on: shuffle %, real skips, devices, countries, offline %, private sessions, how songs started.
+- Extended-only stats switch on: shuffle %, skips, devices, countries, offline %, private sessions, how songs started.
 - Year-over-year compare gets real multi-year comparisons.
 
 ## Commands
@@ -101,8 +101,9 @@ data/raw/*.json ─► adapters (account | extended) ─► one Play shape, Amer
    ─► React app reads the JSON (no heavy work in the browser)
 ```
 
+- Spotify logs some plays (mostly 2018-2019) with placeholder country codes like `ZZ`. Those count as the United States (`DEFAULT_COUNTRY` in `scripts/lib/config.js`).
 - A **stream** is a play of 30 seconds or more. Total minutes count all playback.
-- Account-data skips are inferred (plays under 30s). Extended data uses Spotify's real `skipped` / `reason_end`.
+- Account-data skips are inferred (plays under 30s). With extended data, a skip is a play ended with the forward button (`reason_end` = `fwdbtn`). Spotify's `skipped` flag is ignored because it is never true before 2022.
 - A year only gets its own Wrapped if its data spans at least 6 months (183 days, first to last listening day; `MIN_YEAR_SPAN_DAYS` in `scripts/lib/config.js`). Shorter years are hidden but still count toward All time, search history and first-played dates.
 - Year-over-year appears only once two or more years pass that rule (e.g. after adding the extended history).
 - Shown years that are still partial are labeled (e.g. "Data runs through Nov 23"), and year-over-year shows minutes per covered day.

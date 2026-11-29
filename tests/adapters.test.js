@@ -52,10 +52,18 @@ describe('adapters', () => {
     expect(p).toMatchObject({ kind: 'episode', show: 'The Fake Podcast', episode: 'Ep 1', artistKey: 'the fake podcast' });
   });
 
+  it('treats placeholder country codes as the default country (US)', () => {
+    expect(fromExtended(ext({ conn_country: 'ZZ' })).country).toBe('US');
+    expect(fromExtended(ext({ conn_country: 'A1' })).country).toBe('US');
+    expect(fromExtended(ext({ conn_country: 'fr' })).country).toBe('FR');
+  });
+
   it('maps extended rows with the real skip/shuffle/platform fields', () => {
     const p = fromExtended(ext({ skipped: null, reason_end: 'fwdbtn', shuffle: true }));
     expect(p).toMatchObject({ kind: 'track', album: 'Fixture Album', trackUri: 'spotify:track:fakeTestPattern0000001', skipped: true, shuffle: true, platform: 'Android', country: 'US', source: 'extended' });
     expect(fromExtended(ext({})).skipped).toBe(false);
+    // Spotify's flag alone does not count: it is missing from older years
+    expect(fromExtended(ext({ skipped: true, reason_end: 'endplay' })).skipped).toBe(false);
   });
 
   it('maps extended episodes and drops rows with no metadata', () => {
@@ -78,22 +86,24 @@ describe('adapters', () => {
 describe('dedupPlays', () => {
   const acc = (endTime, msPlayed = 180000) => fromAccountMusic({ endTime, artistName: 'The Placeholders', trackName: 'Test Pattern', msPlayed });
 
-  it('drops account rows covered by an extended row and keeps the extended one', () => {
+  it('drops account rows inside the extended period and keeps the extended one', () => {
     const r = dedupPlays([acc('2025-12-01 15:00'), fromExtended(ext({}))]);
     expect(r.overlapDuplicates).toBe(1);
     expect(r.plays).toHaveLength(1);
     expect(r.plays[0].source).toBe('extended');
   });
 
-  it('keeps account rows that are not near any extended row', () => {
+  it('keeps account rows newer than the extended history', () => {
     const r = dedupPlays([acc('2025-12-01 15:04'), fromExtended(ext({}))]);
     expect(r.overlapDuplicates).toBe(0);
     expect(r.plays).toHaveLength(2);
   });
 
-  it('does not dedup different tracks at the same time', () => {
-    const other = fromAccountMusic({ endTime: '2025-12-01 15:00', artistName: 'DJ Fixture', trackName: 'Mock Beat', msPlayed: 1000 });
-    expect(dedupPlays([other, fromExtended(ext({}))]).plays).toHaveLength(2);
+  it('drops unmatched account rows between the first and last extended play', () => {
+    const other = fromAccountMusic({ endTime: '2025-12-05 12:00', artistName: 'DJ Fixture', trackName: 'Mock Beat', msPlayed: 1000 });
+    const r = dedupPlays([other, fromExtended(ext({})), fromExtended(ext({ ts: '2025-12-10T15:00:00Z' }))]);
+    expect(r.overlapDuplicates).toBe(1);
+    expect(r.plays.map((p) => p.source)).toEqual(['extended', 'extended']);
   });
 
   it('removes exact repeats from overlapping copies of the same export', () => {

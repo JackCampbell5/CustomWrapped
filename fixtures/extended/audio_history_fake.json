@@ -42,9 +42,27 @@
     "reason_start": "clickrow", "reason_end": "trackdone", "shuffle": false, "skipped": false, "offline": false, "incognito_mode": false
   },
   {
+    "ts": "2025-12-01T15:03:20Z", "platform": "Android OS 14 API 34 (Fakeco, FK-1)", "ms_played": 180000, "conn_country": "US",
+    "master_metadata_track_name": "Test Pattern", "master_metadata_album_artist_name": "The Placeholders", "master_metadata_album_album_name": "Fixture Album",
+    "spotify_track_uri": "spotify:track:fakeTestPattern0000001", "episode_name": null, "episode_show_name": null, "spotify_episode_uri": null,
+    "reason_start": "trackdone", "reason_end": "trackdone", "shuffle": false, "skipped": false, "offline": false, "incognito_mode": false
+  },
+  {
+    "ts": "2025-12-01T15:06:20Z", "platform": "Android OS 14 API 34 (Fakeco, FK-1)", "ms_played": 180000, "conn_country": "US",
+    "master_metadata_track_name": "Test Pattern", "master_metadata_album_artist_name": "The Placeholders", "master_metadata_album_album_name": "Fixture Album",
+    "spotify_track_uri": "spotify:track:fakeTestPattern0000001", "episode_name": null, "episode_show_name": null, "spotify_episode_uri": null,
+    "reason_start": "trackdone", "reason_end": "trackdone", "shuffle": false, "skipped": false, "offline": false, "incognito_mode": false
+  },
+  {
     "ts": "2025-12-01T15:10:42Z", "platform": "Android OS 14 API 34 (Fakeco, FK-1)", "ms_played": 150500, "conn_country": "US",
     "master_metadata_track_name": "Mock Beat", "master_metadata_album_artist_name": "DJ Fixture", "master_metadata_album_album_name": "Beat Album",
     "spotify_track_uri": "spotify:track:fakeMockBeat000000001", "episode_name": null, "episode_show_name": null, "spotify_episode_uri": null,
     "reason_start": "trackdone", "reason_end": "trackdone", "shuffle": false, "skipped": false, "offline": false, "incognito_mode": false
+  },
+  {
+    "ts": "2025-12-01T15:11:20Z", "platform": "Android OS 14 API 34 (Fakeco, FK-1)", "ms_played": 10000, "conn_country": "US",
+    "master_metadata_track_name": "Segfault Serenade", "master_metadata_album_artist_name": "Null Pointer", "master_metadata_album_album_name": "Core Dump",
+    "spotify_track_uri": "spotify:track:fakeSegfault0000000001", "episode_name": null, "episode_show_name": null, "spotify_episode_uri": null,
+    "reason_start": "trackdone", "reason_end": "fwdbtn", "shuffle": false, "skipped": true, "offline": false, "incognito_mode": false
   }
 ]

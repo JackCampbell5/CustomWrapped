@@ -24,7 +24,7 @@ describe('loading and dedup', () => {
   it('finds both formats and reports what it did', () => {
     const formats = out.index.report.files.map((f) => f.format).sort();
     expect(formats).toEqual(['account-music', 'account-podcast', 'extended']);
-    expect(out.index.report.overlapDuplicates).toBe(2); // Test Pattern 15:00 + Mock Beat 15:10 on 2025-12-01
+    expect(out.index.report.overlapDuplicates).toBe(5); // every account row from 15:00 to 15:11 on 2025-12-01
     expect(out.index.report.exactDuplicates).toBe(0);
     expect(out.index.report.droppedRows).toBe(1); // extended row with no metadata
     expect(out.index.hasExtended).toBe(true);
@@ -164,7 +164,7 @@ describe('2025 (account + overlapping extended)', () => {
   });
 
   it('extended stats exist for the overlapping extended rows only', () => {
-    expect(s2025.extended.plays).toBe(2);
+    expect(s2025.extended.plays).toBe(5);
     expect(s2026.extended).toBe(null);
   });
 });
@@ -183,7 +183,10 @@ describe('2024 (extended only)', () => {
     expect(e.incognitoCount).toBe(1);
     expect(e.platforms.map((p) => p.name)).toEqual(['Android', 'Windows', 'iOS']);
     expect(e.platforms.find((p) => p.name === 'iOS').skipRatePct).toBe(100);
-    expect(e.countries.map((c) => c.name)).toEqual(['US', 'CA']);
+    expect(e.countries.map((c) => [c.code, c.name])).toEqual([
+      ['US', 'United States'],
+      ['CA', 'Canada'],
+    ]);
     expect(e.reasonStart).toEqual([
       { name: 'clickrow', count: 2, pct: 50 },
       { name: 'trackdone', count: 2, pct: 50 },

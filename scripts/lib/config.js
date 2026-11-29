@@ -1,6 +1,9 @@
 // Central knobs for the data pipeline.
 export const APP_NAME = "Jack's Wrapped";
 
+/** Country assumed when Spotify logs a placeholder code (ZZ, A1...), mostly 2018-2019. */
+export const DEFAULT_COUNTRY = 'US';
+
 /** Every time-of-day and day-boundary stat uses this zone. */
 export const TIME_ZONE = 'America/New_York';
 
@@ -12,8 +15,8 @@ export const SESSION_GAP_MS = 30 * 60_000;
 
 /**
  * Account-export end times are truncated to the minute, extended ones are exact.
- * An account row is a duplicate of an extended row for the same item whose end
- * time is within this window of the account row's minute midpoint.
+ * Account rows within this window of the extended history's first-to-last period
+ * are treated as already covered by it.
  */
 export const DEDUP_WINDOW_MS = 90_000;
 

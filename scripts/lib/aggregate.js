@@ -1,6 +1,6 @@
 import { STREAM_MS, SESSION_GAP_MS, STREAK_MIN_MS, TOP_N } from './config.js';
 import { localParts, addDays, daysBetween, daysInYear, dowOfDate, monthsBetween, clockOf } from './time.js';
-import { norm } from './normalize.js';
+import { norm, countryName } from './normalize.js';
 
 // ---------------------------------------------------------------- helpers
 export const toMin = (ms) => Math.round(ms / 6000) / 10;
@@ -688,7 +688,7 @@ function computeExtended(plays) {
     skipRatePct: pct(music.filter((p) => p.skipped).length, music.length),
     platforms,
     platformsByMonth,
-    countries: [...cMap.values()].sort((a, b) => b.ms - a.ms).map((e) => ({ name: e.name, plays: e.plays, minutes: toMin(e.ms) })),
+    countries: [...cMap.values()].sort((a, b) => b.ms - a.ms).map((e) => ({ code: e.name, name: countryName(e.name), plays: e.plays, minutes: toMin(e.ms) })),
     reasonStart: countBy(music, 'reasonStart'),
     reasonEnd: countBy(music, 'reasonEnd'),
   };
