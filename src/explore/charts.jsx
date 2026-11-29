@@ -6,7 +6,7 @@ import { axisProps, ChartTip, TableView, useTip } from './ui.jsx';
 const yTick = (v) => (v >= 10_000 ? compact(v) : int(v));
 
 /** Monthly minutes. mode: 'music' | 'podcasts' | 'both' (stacked, 2 series + legend). */
-export function MonthlyChart({ rows, mode = 'both', many = rows.length > 14 }) {
+export function MonthlyChart({ rows, mode = 'both', many = rows.length > 14, height = 'h-64' }) {
   const series =
     mode === 'music'
       ? [['musicMinutes', 'Music', MUSIC]]
@@ -19,7 +19,7 @@ export function MonthlyChart({ rows, mode = 'both', many = rows.length > 14 }) {
   const label = (m) => (many ? monthYear(m) : monthName(m, 'short'));
   return (
     <>
-      <div className="h-64">
+      <div className={height}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap="22%">
             <CartesianGrid vertical={false} stroke={T.grid} />

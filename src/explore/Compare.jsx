@@ -66,10 +66,12 @@ function shiftSentences(c) {
   return out;
 }
 
-export default function Compare({ index }) {
+export default function Compare({ index, initial }) {
   const years = index.scopes.filter((s) => s.id !== 'all').map((s) => s.id);
-  const [a, setA] = useState(years.at(-2) ?? null);
-  const [b, setB] = useState(years.at(-1) ?? null);
+  // `initial` = [earlier, later] (e.g. the year being explored and the one before); used when both exist.
+  const start = initial && initial.every((y) => years.includes(y)) ? initial : [years.at(-2), years.at(-1)];
+  const [a, setA] = useState(start[0] ?? null);
+  const [b, setB] = useState(start[1] ?? null);
   const { data: sa } = useJson(years.length >= 2 && a ? `stats-${a}` : null);
   const { data: sb } = useJson(years.length >= 2 && b ? `stats-${b}` : null);
   const c = useMemo(() => (sa && sb && a !== b ? compareYears(sa, sb) : null), [sa, sb, a, b]);

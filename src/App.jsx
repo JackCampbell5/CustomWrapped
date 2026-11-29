@@ -29,7 +29,7 @@ export default function App() {
         {route.view === 'story' && scope ? (
           <StoryPlayer index={index} scopeId={scope} onExit={() => navigate('home')} onExplore={() => navigate('explore', scope)} />
         ) : route.view === 'explore' && scope ? (
-          <Explore index={index} scopeId={scope} />
+          <Explore index={index} scopeId={scope} tab={route.tab} />
         ) : (
           <Landing index={index} />
         )}

@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
 
-/** "#/story/2026" -> { view: 'story', scope: '2026' } */
+/** "#/explore/2026/habits" -> { view: 'explore', scope: '2026', tab: 'habits' } */
 function parseHash() {
-  const [, view = '', scope = ''] = window.location.hash.replace(/^#/, '').split('/');
-  return { view: view || 'home', scope: decodeURIComponent(scope) };
+  const [, view = '', scope = '', tab = ''] = window.location.hash.replace(/^#/, '').split('/');
+  return { view: view || 'home', scope: decodeURIComponent(scope), tab: decodeURIComponent(tab) };
 }
 
-export function navigate(view, scope) {
-  window.location.hash = view === 'home' ? '/' : `/${view}/${encodeURIComponent(scope)}`;
+export const hrefFor = (view, scope, tab) =>
+  view === 'home' ? '#/' : `#/${view}/${encodeURIComponent(scope)}${tab ? `/${encodeURIComponent(tab)}` : ''}`;
+
+export function navigate(view, scope, tab) {
+  window.location.hash = hrefFor(view, scope, tab).slice(1);
 }
 
 export function useRoute() {
