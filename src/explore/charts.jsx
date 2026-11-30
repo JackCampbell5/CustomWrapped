@@ -182,3 +182,106 @@ export function HistoryChart({ rows, color = MUSIC }) {
     </div>
   );
 }
+
+/** "2024" stays as is; "2024-06" becomes "Jun" (or "Jun 2024" when `long`). */
+export const periodLabel = (p, long = false) => (p.length === 4 ? p : long ? monthYear(p) : monthName(p, 'short'));
+
+/**
+ * Bars per period (year or month). One series: no legend, the card title names it.
+ * Several series stack, with a legend, a 2px surface gap between segments, and colors in fixed order.
+ * @param {{ rows: any[], series: [key: string, label: string, color: string][], format?: (v: number) => string, axisFormat?: (v: number) => string, caption: string, height?: string, domain?: [number, number] }} p
+ *   format: tooltip and table values; axisFormat: y-axis ticks (keep them short, no units).
+ */
+export function PeriodBars({ rows, series, format = (v) => int(v), axisFormat = format, caption, height = 'h-56', domain }) {
+  const stacked = series.length > 1;
+  return (
+    <>
+      <div className={height}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap="22%">
+            <CartesianGrid vertical={false} stroke={T.grid} />
+            <XAxis dataKey="period" tickFormatter={(p) => periodLabel(p)} {...axisProps} interval="preserveStartEnd" minTickGap={8} />
+            <YAxis tickFormatter={axisFormat} {...axisProps} axisLine={false} width={48} domain={domain} />
+            <Tooltip cursor={{ fill: 'rgba(255,255,255,0.05)' }} content={<ChartTip formatLabel={(p) => periodLabel(p, true)} formatValue={format} />} />
+            {/* Legend in series order (matches the stack), not alphabetical. */}
+            {stacked && <Legend iconType="rect" iconSize={10} itemSorter={(item) => series.findIndex((s) => s[1] === item.value)} wrapperStyle={{ color: T.text2, fontSize: 12, paddingTop: 8 }} />}
+            {series.map(([key, name, color], i) => (
+              <Bar
+                key={key}
+                dataKey={key}
+                name={name}
+                stackId="s"
+                fill={color}
+                maxBarSize={28}
+                stroke={T.surface}
+                strokeWidth={stacked ? 2 : 0}
+                radius={i === series.length - 1 ? [4, 4, 0, 0] : 0}
+                isAnimationActive={false}
+              />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <TableView caption={caption} columns={['Period', ...series.map((s) => s[1])]} rows={rows.map((r) => [periodLabel(r.period, true), ...series.map(([k]) => format(r[k] ?? 0))])} />
+    </>
+  );
+}
+
+/**
+ * Device eras: one row per device. The solid bar is where the middle 90% of its listening happened;
+ * the faint line behind it runs from first to last use. One hue: the row label carries identity.
+ * @param {{ eras: { name: string, first: string, last: string, mainFrom: string, mainTo: string, hours: number }[] }} p
+ */
+export function EraTimeline({ eras }) {
+  const tip = useTip();
+  if (!eras.length) return null;
+  const day = (d) => Date.parse(`${d}T12:00:00Z`);
+  const lo = Math.min(...eras.map((e) => day(e.first)));
+  const hi = Math.max(...eras.map((e) => day(e.last)));
+  const x = (d) => (hi > lo ? ((day(d) - lo) / (hi - lo)) * 100 : 0);
+  const y0 = new Date(lo).getUTCFullYear();
+  const y1 = new Date(hi).getUTCFullYear();
+  // Many years in a narrow card: short labels ('19) so they don't run together.
+  const short = y1 - y0 > 5;
+  const ticks = y1 > y0 ? Array.from({ length: y1 - y0 }, (_, i) => y0 + i + 1).map((y) => [short ? `’${String(y).slice(2)}` : String(y), x(`${y}-01-01`)]) : [];
+  const fmt = (d) => monthYear(d.slice(0, 7));
+  return (
+    <>
+      <ol className="flex flex-col gap-2">
+        {eras.map((e) => (
+          <li key={e.name} className="grid grid-cols-[minmax(7rem,11rem)_1fr_4.5rem] items-center gap-3 text-sm">
+            <span className="truncate text-[#efefef]">{e.name}</span>
+            <span className="relative h-4">
+              <span aria-hidden="true" className="absolute top-1/2 h-0.5 -translate-y-1/2 rounded-full" style={{ left: `${x(e.first)}%`, width: `${Math.max(0.4, x(e.last) - x(e.first))}%`, background: T.axis }} />
+              <span
+                tabIndex={0}
+                className="absolute inset-y-0.5 rounded-[4px] outline-none focus-visible:outline-2 focus-visible:outline-white"
+                style={{ left: `${x(e.mainFrom)}%`, width: `${Math.max(0.8, x(e.mainTo) - x(e.mainFrom))}%`, background: MUSIC }}
+                aria-label={`${e.name}: mostly ${fmt(e.mainFrom)} to ${fmt(e.mainTo)}, ${int(e.hours)} hours`}
+                {...tip(`${int(e.hours)} hours`, `${e.name} · mostly ${fmt(e.mainFrom)} – ${fmt(e.mainTo)} (first ${fmt(e.first)}, last ${fmt(e.last)})`)}
+              />
+            </span>
+            <span className="text-right tabular-nums text-[#9c9c9c]">{int(e.hours)} h</span>
+          </li>
+        ))}
+      </ol>
+      {ticks.length > 0 && (
+        <div aria-hidden="true" className="mt-2 grid grid-cols-[minmax(7rem,11rem)_1fr_4.5rem] gap-3 text-xs text-[#9c9c9c]">
+          <span />
+          <span className="relative h-4">
+            {ticks.map(([label, pos]) => (
+              <span key={label} className="absolute -translate-x-1/2" style={{ left: `${pos}%` }}>
+                {label}
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
+      <TableView
+        caption="Devices over time"
+        columns={['Device', 'Mostly used', 'First', 'Last', 'Hours']}
+        rows={eras.map((e) => [e.name, `${fmt(e.mainFrom)} – ${fmt(e.mainTo)}`, fmt(e.first), fmt(e.last), int(e.hours)])}
+      />
+    </>
+  );
+}

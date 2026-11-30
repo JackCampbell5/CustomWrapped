@@ -55,7 +55,10 @@ export default function Overview({ s, index, go }) {
   const t = s.totals;
   const h = s.habits;
   const q = s.quirks;
-  const ex = s.extended;
+  const L = s.listening;
+  const P = s.places;
+  const trip = P?.trips.at(-1);
+  const mainDevice = L?.devices.eras.toSorted((a, b) => b.hours - a.hours)[0];
   const e = s.enriched;
   const isAll = s.scope === 'all';
 
@@ -142,14 +145,25 @@ export default function Overview({ s, index, go }) {
           )}
         </Doorway>
 
-        {ex && (
+        {L && (
           <Doorway title="How you listen" to="listening" go={go}>
             <div className="grid grid-cols-2 gap-4">
-              {ex.shufflePct != null && <Fact value={`${ex.shufflePct}%`} label="on shuffle" />}
-              <Fact value={`${ex.skipRatePct}%`} label="skipped" />
-              {ex.platforms[0] && <Fact value={ex.platforms[0].name} label="main device" />}
-              <Fact value={f.int(ex.countries.length)} label={ex.countries.length === 1 ? 'country' : 'countries'} />
+              <Fact value={`${L.picked.pct}%`} label="songs you picked yourself" />
+              {L.shuffle && <Fact value={`${L.shuffle.pct}%`} label="on shuffle" />}
+              {L.skips.medianSeconds != null && <Fact value={`${L.skips.medianSeconds}s`} label="typical wait before a skip" />}
+              {mainDevice && <Fact value={mainDevice.name} label="main device" />}
             </div>
+          </Doorway>
+        )}
+
+        {trip && (
+          <Doorway title="Places" to="places" go={go}>
+            <Fact value={trip.name} label={`${P.trips.length > 1 ? `latest of ${P.trips.length} trips · ` : ''}${f.plural(trip.days, 'day')}, ${f.dateShortYear(trip.start)}`} />
+            {trip.topTracks[0] && (
+              <p className="mt-4 text-sm text-[#9c9c9c]">
+                Trip soundtrack: <span className="text-[#efefef]">{trip.topTracks[0].name}</span> by {trip.topTracks[0].artist}
+              </p>
+            )}
           </Doorway>
         )}
 

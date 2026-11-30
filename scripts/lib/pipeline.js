@@ -11,6 +11,7 @@ export function preparePlays(raw) {
   let plays = [];
   for (const { file, rows } of raw.streaming) {
     const { format, plays: ps, dropped } = adaptRows(rows);
+    if (/video/i.test(file)) for (const p of ps) p.video = true;
     report.files.push({ file, format, rows: rows.length, plays: ps.length, dropped });
     report.droppedRows += dropped;
     plays = plays.concat(ps);

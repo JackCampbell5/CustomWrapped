@@ -1,6 +1,8 @@
 import { STREAM_MS, SESSION_GAP_MS, STREAK_MIN_MS, TOP_N } from './config.js';
 import { localParts, addDays, daysBetween, daysInYear, dowOfDate, monthsBetween, clockOf } from './time.js';
 import { norm, countryName } from './normalize.js';
+import { computeListening } from './stats/listening.js';
+import { computePlaces } from './stats/places.js';
 
 // ---------------------------------------------------------------- helpers
 export const toMin = (ms) => Math.round(ms / 6000) / 10;
@@ -354,6 +356,8 @@ export function computeStats(plays, ctx) {
   const quirks = computeQuirks({ known, knownStreams, months, coverage, scope, globals, trackMap, artistMap, sessions });
   const podcasts = computePodcasts(episodes);
   const extended = computeExtended(plays);
+  const listening = computeListening(plays, { by: scope.year != null ? 'month' : 'year' });
+  const places = computePlaces(plays, { home: globals.homeCountry });
 
   return {
     scope: scope.id,
@@ -372,6 +376,8 @@ export function computeStats(plays, ctx) {
     quirks,
     podcasts,
     extended,
+    listening,
+    places,
   };
 }
 
@@ -702,7 +708,11 @@ export function buildGlobals(allPlays) {
     if (p.kind !== 'track' || p.unknown || !isStream(p)) continue;
     if (!artistFirst.has(p.artistKey)) artistFirst.set(p.artistKey, { date: p.date, track: p.track });
   }
-  return { artistFirst, firstDate: allPlays[0]?.date ?? null, lastDate: allPlays.at(-1)?.date ?? null };
+  // Home = the country with the most listening across all time (a year abroad is still a trip).
+  const countryMs = new Map();
+  for (const p of allPlays) if (p.country) countryMs.set(p.country, (countryMs.get(p.country) ?? 0) + p.msPlayed);
+  const homeCountry = [...countryMs.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return { artistFirst, homeCountry, firstDate: allPlays[0]?.date ?? null, lastDate: allPlays.at(-1)?.date ?? null };
 }
 
 // ---------------------------------------------------------------- lookup (Explore search)

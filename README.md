@@ -78,7 +78,9 @@ When Spotify emails the lifetime export, unzip it anywhere under `data/raw/` (e.
 
 - Extended data wins wherever it has coverage: Account rows between its first and last play are ignored, so the Account export only adds plays outside that period. (Library, playlists and searches are still read.)
 - New years appear in the year picker, and the "All time" scope expands.
-- Extended-only stats switch on: shuffle %, skips, devices, countries, offline %, private sessions, how songs started.
+- Extended-only stats switch on: the **How you listen** tab (who picked each song, how songs ended, how long before you skip, songs you never skip, shuffle by year or month, device eras, offline, private sessions, video, remote control) and the **Places** tab (countries, plus a soundtrack for each trip away from home). Code: `scripts/lib/stats/listening.js` and `scripts/lib/stats/places.js`.
+- Device names come from Spotify's platform field. It named phone and PC models until late 2022 (e.g. "Galaxy Z Fold4"); after that only "Android phone" / "Windows PC". Add model codes to `MODELS` in `scripts/lib/normalize.js` to name more devices.
+- A trip is listening outside your home country (the one with the most listening), with plays no more than 7 days apart (`TRIP_GAP_DAYS`). Location comes only from Spotify's country field; IP addresses are never read.
 - Year-over-year compare gets real multi-year comparisons.
 
 ## Commands

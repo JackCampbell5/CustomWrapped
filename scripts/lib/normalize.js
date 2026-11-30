@@ -35,6 +35,44 @@ export function countryName(code) {
   }
 }
 
+/** Model codes Spotify logged (up to 2022) -> marketing names. Unknown codes fall back to "Maker CODE". */
+const MODELS = {
+  'SM-A536U': 'Galaxy A53',
+  'SM-F936U': 'Galaxy Z Fold4',
+  'SM-G991U': 'Galaxy S21',
+  KFMAWI: 'Fire HD 10 tablet',
+};
+const title = (s) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+
+/**
+ * A readable device name from a raw platform string.
+ * "Android OS 12 API 31 (samsung, SM-G991U)" -> "Galaxy S21"; "Windows 10 (10.0.19045; x64)" -> "Windows 10 PC".
+ * Since 2022 Spotify logs only "android" / "windows", which become "Android phone" / "Windows PC".
+ */
+export function deviceName(raw) {
+  if (!raw) return undefined;
+  const s = String(raw).trim();
+  const android = /^Android(-tablet)? OS [\d.]+ API \d+ \(([^,]+), ([^)]+)\)/i.exec(s);
+  if (android) {
+    const code = android[3].replace(/^SAMSUNG-/i, '').trim();
+    // Long model strings already name the device ("Lenovo Chromebook Duet"); short codes get the maker.
+    return MODELS[code] ?? (/\s/.test(code) ? code : `${title(android[2])} ${code}`);
+  }
+  const lower = s.toLowerCase();
+  if (lower === 'android') return 'Android phone';
+  if (/^windows (\d+)/i.test(s)) return `Windows ${/^windows (\d+)/i.exec(s)[1]} PC`;
+  if (lower === 'windows') return 'Windows PC';
+  if (/web_player/.test(lower)) return 'Web player';
+  if (/google_home_mini/.test(lower)) return 'Google Home Mini';
+  if (/google_home/.test(lower)) return 'Google Home';
+  if (lower === 'cast' || /cast/.test(lower)) return 'Cast device';
+  if (lower === 'osx' || /os x|macos/.test(lower)) return 'Mac';
+  if (/^ios|iphone/.test(lower)) return 'iPhone';
+  if (lower === 'linux') return 'Linux PC';
+  if (lower === 'not_applicable') return undefined;
+  return platformFamily(s) ?? 'Other';
+}
+
 /**
  * Collapse a raw Spotify platform string into a family name.
  * e.g. "Android OS 14 API 34 (Fakeco, FK-1)" -> "Android"

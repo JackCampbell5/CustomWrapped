@@ -1,6 +1,6 @@
 import { DEFAULT_COUNTRY, STREAM_MS } from './config.js';
 import { localParts, parseAccountTime, parseIsoUtc } from './time.js';
-import { norm, itemKey, isUnknownTrack, platformFamily, countryCode } from './normalize.js';
+import { norm, itemKey, isUnknownTrack, platformFamily, countryCode, deviceName } from './normalize.js';
 
 /**
  * One normalized listening event. Timestamps are END times (both exports record when playback stopped).
@@ -32,6 +32,8 @@ import { norm, itemKey, isUnknownTrack, platformFamily, countryCode } from './no
  * @property {string} [reasonStart]
  * @property {string} [reasonEnd]
  * @property {string} [platform]   Family, e.g. "Android"
+ * @property {string} [device]     Readable device, e.g. "Galaxy S21" or "Windows PC"
+ * @property {boolean} [video]     came from a Streaming_History_Video file
  * @property {string} [country]  ISO code; DEFAULT_COUNTRY when Spotify logged a placeholder
  * @property {'account'|'extended'} source
  */
@@ -128,6 +130,7 @@ export function fromExtended(r) {
     reasonStart: r.reason_start ?? undefined,
     reasonEnd: r.reason_end ?? undefined,
     platform: platformFamily(r.platform),
+    device: deviceName(r.platform),
     country: countryCode(r.conn_country, DEFAULT_COUNTRY), // placeholder codes (ZZ, A1...) -> DEFAULT_COUNTRY
     source: 'extended',
   };
