@@ -40,6 +40,23 @@ describe('buildViz', () => {
     expect(yearSum).toBe(prepared.plays.length);
   });
 
+  it('calls perScope builders once per scope and names files id-scope.json', () => {
+    const calls = [];
+    const per = {
+      id: 'per',
+      perScope: true,
+      build({ scope, plays, outputs: o }) {
+        calls.push({ id: scope.id, n: plays.length, o });
+        return scope.id === 'all' ? null : { n: plays.length };
+      },
+    };
+    const files = buildViz(prepared, outputs, [per]);
+    const ids = outputs.index.scopes.map((s) => s.id);
+    expect(calls.map((c) => c.id)).toEqual(ids);
+    expect(calls[0].o).toBe(outputs);
+    expect(Object.keys(files)).toEqual(ids.filter((i) => i !== 'all').map((i) => `per-${i}.json`));
+  });
+
   it('rejects duplicate ids', () => {
     const b = { id: 'x', build: () => ({}) };
     expect(() => buildViz(prepared, outputs, [b, b])).toThrow(/duplicate/);

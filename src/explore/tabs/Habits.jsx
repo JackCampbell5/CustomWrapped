@@ -2,13 +2,17 @@ import * as f from '../../lib/format.js';
 import { PERSONAS } from '../../story/slides.jsx';
 import { DailyCalendars, HBarList, HourHeatmap, MonthlyChart } from '../charts.jsx';
 import { Card, Section, StatTile } from '../ui.jsx';
+import { ClockPanel } from '../viz/ListeningClock.jsx';
 import { centerClock, dataRange, yearsIn } from './shared.js';
 
-export default function Habits({ s, index }) {
+export default function Habits({ s, index, onPick }) {
   const h = s.habits;
   return (
     <>
       <Section id="time" title="Listening over time" subtitle="Minutes per month, music and podcasts.">
+        <Card className="mb-3">
+          <ClockPanel scopeId={s.scope} onPick={onPick} />
+        </Card>
         <Card>
           <MonthlyChart rows={h.byMonth} mode="both" />
         </Card>

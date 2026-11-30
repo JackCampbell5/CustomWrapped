@@ -113,8 +113,8 @@ export function TipLayer({ children }) {
           className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-[calc(100%+10px)] rounded-lg border border-white/10 bg-[#0b0b0b]/95 px-3 py-2 text-sm shadow-xl"
           style={{ left: tip.x, top: tip.y }}
         >
-          <p className="font-semibold tabular-nums text-[#efefef]">{tip.value}</p>
-          <p className="text-xs text-[#9c9c9c]">{tip.label}</p>
+          <div className="font-semibold tabular-nums text-[#efefef]">{tip.value}</div>
+          <div className="text-xs text-[#9c9c9c]">{tip.label}</div>
         </div>
       )}
     </TipCtx.Provider>

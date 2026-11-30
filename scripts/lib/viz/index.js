@@ -7,14 +7,18 @@
 //     },
 //   };
 //
+// A builder may set `perScope: true`: then `build({ scope, plays, outputs })` is called once per scope
+// (plays = that scope's plays) and its result (or null to skip) is written as `<id>-<scopeId>.json`.
+//
 // then add `import myViz from './my-viz.js'` and put it in VIZ below (one line each).
 //   plays   all deduped, locally-enriched plays (includes hidden years)
 //   scopes  [{ id: '2024' | ... | 'all', year?: number, plays }] - exactly the visible scopes in outputs.index.scopes
 //   outputs the buildOutputs() result ({ index, stats, lookup, history })
 import { scopeSlices } from '../pipeline.js';
+import clock from './clock.js';
 
-/** @type {{ id: string, build: (ctx: { plays: any[], scopes: { id: string, year?: number, plays: any[] }[], outputs: any }) => any }[]} */
-export const VIZ = [];
+/** @type {({ id: string, perScope?: false, build: (ctx: { plays: any[], scopes: { id: string, year?: number, plays: any[] }[], outputs: any }) => any } | { id: string, perScope: true, build: (ctx: { scope: { id: string, year?: number }, plays: any[], outputs: any }) => any })[]} */
+export const VIZ = [clock];
 
 /**
  * @param {{ plays: any[] }} prepared  preparePlays() result
@@ -26,12 +30,17 @@ export function buildViz(prepared, outputs, builders = VIZ) {
   const files = {};
   if (!builders.length) return files;
   const ctx = { plays: prepared.plays, scopes: scopeSlices(prepared.plays, outputs), outputs };
-  for (const b of builders) {
-    const data = b.build(ctx);
-    if (data == null) continue;
-    const name = `${b.id}.json`;
-    if (name in files) throw new Error(`viz: duplicate id "${b.id}"`);
+  const add = (name, data) => {
+    if (data == null) return;
+    if (name in files) throw new Error(`viz: duplicate id "${name}"`);
     files[name] = data;
+  };
+  for (const b of builders) {
+    if (b.perScope) {
+      for (const scope of ctx.scopes) add(`${b.id}-${scope.id}.json`, b.build({ scope, plays: scope.plays, outputs }));
+    } else {
+      add(`${b.id}.json`, b.build(ctx));
+    }
   }
   return files;
 }
