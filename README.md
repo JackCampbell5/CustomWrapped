@@ -3,7 +3,7 @@
 A local, private, custom year-in-review built from a Spotify data export. Vite + React (JavaScript), Tailwind, Framer Motion and Recharts.
 
 - **Story mode:** full-screen animated slides (about 30, depending on your data) ending in a summary card.
-- **Explore mode:** one page per year (and All time) split into tabs. **Overview** is a hub with the headline numbers and a preview card for each tab; the other tabs (Top lists, Habits, Deep cuts, Your sound, How you listen, Podcasts, Search, Year vs. year, Your account) hold the detail. Each tab has its own link, e.g. `#/explore/2024/habits`. Tabs hide themselves when the data for them isn't there.
+- **Explore mode:** one page per year (and All time), with a side menu of 8 pages (a slide-in menu on phones): **Overview** (headline numbers plus a preview card for every page), **Over the years** (your history on All time, plus year vs. year), **Top music** (top 50s and your sound), **Habits & quirks**, **How & where** (how you listen and places), **Podcasts**, **Search** and **Your account**. Each page has its own link, e.g. `#/explore/2024/habits`; old links like `#/explore/2024/places` still work and jump to that section. Pages hide themselves when there's no data for them.
 - Works with the **Account data** export (last ~12 months) today, and the **Extended streaming history** (lifetime) when it arrives. No code changes needed.
 
 ## Privacy first
