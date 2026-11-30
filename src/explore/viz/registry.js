@@ -44,4 +44,20 @@ export const VIZ_REGISTRY = [
       { name: 'height', type: 'number', min: 200, max: 800, step: 20 },
     ],
   },
+  {
+    id: 'vinyl',
+    label: 'Vinyl record',
+    component: lazy(() => import('./VinylRecord.jsx')),
+    load: (scope) => loadViz(`vinyl-${scope}`),
+    defaultProps: { kind: 'music', turns: 6, minWidth: 300, maxWidth: 560, sheen: true, showMonthLabels: true, spinOnHover: true },
+    props: [
+      { name: 'kind', type: 'select', options: ['music', 'podcasts', 'both'] },
+      { name: 'turns', type: 'number', min: 3, max: 12, step: 1 },
+      { name: 'minWidth', type: 'number', min: 200, max: 500, step: 20 },
+      { name: 'maxWidth', type: 'number', min: 320, max: 900, step: 20 },
+      { name: 'sheen', type: 'boolean' },
+      { name: 'showMonthLabels', type: 'boolean' },
+      { name: 'spinOnHover', type: 'boolean' },
+    ],
+  },
 ];

@@ -17,9 +17,10 @@
 import { scopeSlices } from '../pipeline.js';
 import clock from './clock.js';
 import river from './river.js';
+import vinyl from './vinyl.js';
 
 /** @type {({ id: string, perScope?: false, build: (ctx: { plays: any[], scopes: { id: string, year?: number, plays: any[] }[], outputs: any }) => any } | { id: string, perScope: true, build: (ctx: { scope: { id: string, year?: number }, plays: any[], outputs: any }) => any })[]} */
-export const VIZ = [clock, river];
+export const VIZ = [clock, river, vinyl];
 
 /**
  * @param {{ plays: any[] }} prepared  preparePlays() result
