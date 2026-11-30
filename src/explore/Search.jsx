@@ -110,7 +110,7 @@ export default function Search({ picked, onPicked }) {
 function Detail({ sel, lookup, onPick }) {
   const { kind, item } = sel;
   const months = monthsBetween(item.f, item.l);
-  const rows = months.map((m) => ({ month: m, plays: item.mo[m]?.[0] ?? 0, minutes: item.mo[m]?.[1] ?? 0 }));
+  const rows = months.map((m) => ({ month: m, plays: item.mo?.[m] ?? 0 }));
   const peak = rows.reduce((a, r) => (r.plays > a.plays ? r : a), rows[0]);
   const theirTracks = kind === 'artists' && lookup ? lookup.tracks.filter((t) => norm(t.a) === norm(item.n)).slice(0, 10) : [];
   return (
@@ -136,10 +136,16 @@ function Detail({ sel, lookup, onPick }) {
           </div>
         ))}
       </dl>
-      <p className="mt-5 text-sm text-[#9c9c9c]">
-        Plays per month{peak?.plays ? ` · peak ${int(peak.plays)} in ${new Date(`${peak.month}-15`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : ''}
-      </p>
-      <HistoryChart rows={rows} color={kind === 'shows' ? PODCAST : MUSIC} />
+      {item.p ? (
+        <>
+          <p className="mt-5 text-sm text-[#9c9c9c]">
+            Plays per month{peak?.plays ? ` · peak ${int(peak.plays)} in ${new Date(`${peak.month}-15`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : ''}
+          </p>
+          <HistoryChart rows={rows} color={kind === 'shows' ? PODCAST : MUSIC} />
+        </>
+      ) : (
+        <p className="mt-5 text-sm text-[#9c9c9c]">Never played for 30 seconds or more, so there's no monthly history. Every play was a quick skip.</p>
+      )}
       {theirTracks.length > 0 && (
         <div className="mt-4">
           <p className="mb-2 text-sm text-[#9c9c9c]">Your most-played {item.n} songs</p>

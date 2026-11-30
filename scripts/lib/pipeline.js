@@ -4,6 +4,7 @@ import { dedupPlays } from './dedup.js';
 import { computeStats, buildGlobals, buildLookup, coverageFor } from './aggregate.js';
 import { flattenPlaylists, buildLocalCatalog, applyCatalog, scopedBonus, globalBonus } from './bonus.js';
 import { computeEnriched } from './enrich.js';
+import { computeHistory } from './stats/history.js';
 
 /** raw (from loadRaw) -> normalized, deduped, locally-enriched plays + a report. */
 export function preparePlays(raw) {
@@ -73,6 +74,7 @@ export function buildOutputs({ plays, playlists, report }, raw, opts = {}) {
     minYearSpanDays: minSpan,
     // Year-over-year needs at least two years that pass the span rule.
     canCompare: years.length >= 2,
+    hasHistory: years.length >= 2,
     report: {
       files: report.files.map(({ file, format, rows, plays: n, dropped }) => ({ file, format, rows, plays: n, dropped })),
       droppedRows: report.droppedRows,
@@ -83,7 +85,7 @@ export function buildOutputs({ plays, playlists, report }, raw, opts = {}) {
     bonus: globalBonus({ library: raw.library, playlists, inferences: raw.inferences, marquee: raw.marquee }),
   };
 
-  return { index, stats, lookup: buildLookup(plays) };
+  return { index, stats, lookup: buildLookup(plays), history: computeHistory(plays, { globals }) };
 }
 
 /** Add enrichment-derived sections (genres, decades, explicit...) to already-built outputs. */

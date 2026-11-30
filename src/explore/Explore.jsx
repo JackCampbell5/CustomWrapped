@@ -9,6 +9,7 @@ import { visibleTabs } from './tabs.js';
 import Account from './tabs/Account.jsx';
 import DeepCuts from './tabs/DeepCuts.jsx';
 import Habits from './tabs/Habits.jsx';
+import History from './tabs/History.jsx';
 import Listening from './tabs/Listening.jsx';
 import Overview from './tabs/Overview.jsx';
 import Places from './tabs/Places.jsx';
@@ -17,7 +18,7 @@ import Sound from './tabs/Sound.jsx';
 import TopLists from './tabs/TopLists.jsx';
 import { Section, Segmented, TipLayer } from './ui.jsx';
 
-const PAGES = { overview: Overview, top: TopLists, habits: Habits, 'deep-cuts': DeepCuts, sound: Sound, listening: Listening, places: Places, podcasts: Podcasts, account: Account };
+const PAGES = { overview: Overview, history: History, top: TopLists, habits: Habits, 'deep-cuts': DeepCuts, sound: Sound, listening: Listening, places: Places, podcasts: Podcasts, account: Account };
 
 export default function Explore({ index, scopeId, tab: tabParam }) {
   const { data: s } = useJson(`stats-${scopeId}`);

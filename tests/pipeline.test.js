@@ -231,7 +231,9 @@ describe('global bonus + lookup', () => {
   it('lookup has full per-track history', () => {
     const t = out.lookup.tracks.find((x) => x.n === 'Segfault Serenade');
     expect(t).toMatchObject({ a: 'Null Pointer', p: 5, f: '2024-08-01', l: '2026-02-14', u: 'spotify:track:fakeSegfault0000000001' });
-    expect(t.mo['2025-12'][0]).toBe(3);
+    expect(t.mo['2025-12']).toBe(3);
+    // items never streamed for 30s+ keep totals but no monthly history
+    expect(out.lookup.tracks.filter((x) => !x.p).every((x) => x.mo === undefined)).toBe(true);
     expect(out.lookup.artists.some((a) => a.n === 'Unknown Artist')).toBe(false);
     expect(out.lookup.shows.map((s) => s.n).sort()).toEqual(['Synthetic Talk', 'The Fake Podcast']);
   });

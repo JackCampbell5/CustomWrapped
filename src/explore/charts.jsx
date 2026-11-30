@@ -285,3 +285,56 @@ export function EraTimeline({ eras }) {
     </>
   );
 }
+
+/** Share of a row's peak -> sequential step (under 5% of the peak reads as empty). */
+const relStep = (v, max) => {
+  const r = max ? v / max : 0;
+  if (r < 0.05) return T.empty;
+  return T.seq[r < 0.15 ? 0 : r < 0.3 ? 1 : r < 0.5 ? 2 : r < 0.75 ? 3 : 4];
+};
+
+/**
+ * Artist arcs: rows are artists, columns are years. Each row is shaded relative to that artist's own
+ * peak year (one sequential hue; brighter = closer to their peak), so every row shows when the
+ * artist was big for you, and rows sorted by peak year read as a staircase of eras.
+ * @param {{ arcs: { key: string, name: string, minutes: number[], peakYear: number }[], years: number[] }} p
+ */
+export function ArcHeatmap({ arcs, years }) {
+  const tip = useTip();
+  return (
+    <>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[36rem] border-separate border-spacing-[3px] text-sm">
+          <caption className="sr-only">Minutes per year for your top artists</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="sr-only">
+                Artist
+              </th>
+              {years.map((y) => (
+                <th key={y} scope="col" className="px-1 pb-1 text-center text-xs font-normal text-[#9c9c9c]">
+                  {y}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {arcs.map((a) => (
+              <tr key={a.key}>
+                <th scope="row" className="max-w-[11rem] truncate pr-3 text-left font-normal text-[#efefef]">
+                  {a.name}
+                </th>
+                {a.minutes.map((m, i) => (
+                  <td key={years[i]} className="h-6 min-w-8 rounded-[3px] p-0" style={{ background: relStep(m, Math.max(...a.minutes)) }} {...tip(m ? `${int(m)} min` : 'none', `${a.name} · ${years[i]}`)}>
+                    <span className="sr-only">{int(m)} minutes</span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <SeqLegend less="Barely" more="Their peak year" />
+    </>
+  );
+}

@@ -716,7 +716,11 @@ export function buildGlobals(allPlays) {
 }
 
 // ---------------------------------------------------------------- lookup (Explore search)
-/** Compact per-artist / per-track / per-show history for the Explore search box. */
+/**
+ * Compact per-artist / per-track / per-show history for the Explore search box.
+ * `mo` maps "YYYY-MM" -> streams that month, only for months with streams; items never played
+ * for 30s or more (about half of all songs) keep their totals and dates but no `mo`.
+ */
 export function buildLookup(allPlays) {
   const build = (plays, keyOf, describe) => {
     const m = new Map();
@@ -727,18 +731,16 @@ export function buildLookup(allPlays) {
       for (const f in describe(p)) if (e[f] == null) e[f] = describe(p)[f];
       e.ms += p.msPlayed;
       e.l = p.date;
-      const mo = monthOf(p);
-      const cell = (e.mo[mo] ??= [0, 0]);
-      cell[1] += p.msPlayed;
       if (isStream(p)) {
         e.p++;
-        cell[0]++;
+        const mo = monthOf(p);
+        e.mo[mo] = (e.mo[mo] ?? 0) + 1;
       }
     }
     return [...m.values()]
       .sort((a, b) => b.ms - a.ms)
       .map(({ ms, ...e }) => {
-        for (const c of Object.values(e.mo)) c[1] = toMin(c[1]);
+        if (!e.p) delete e.mo;
         for (const f of Object.keys(e)) if (e[f] == null) delete e[f];
         return { ...e, m: toMin(ms) };
       });

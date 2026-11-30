@@ -2,6 +2,7 @@
 // Each tab's component lives in src/explore/tabs/<Name>.jsx.
 export const TABS = [
   { id: 'overview', label: 'Overview', show: () => true },
+  { id: 'history', label: 'Your history', show: (s, index) => s.scope === 'all' && Boolean(index.hasHistory) },
   { id: 'top', label: 'Top lists', show: () => true },
   { id: 'habits', label: 'Habits', show: () => true },
   { id: 'deep-cuts', label: 'Deep cuts', show: () => true },

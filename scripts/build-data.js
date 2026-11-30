@@ -50,7 +50,9 @@ async function main() {
   // ---- enrichment (cache-first; API only for what's missing)
   log('\nSpotify enrichment');
   const cache = openCache(path.join(cacheDir, 'spotify.json'));
-  const targets = collectTargets(prepared.plays, outputs.stats);
+  // History items get art too, except "on this day" (one song per date: thousands of lookups).
+  const { onThisDay, ...historyShown } = outputs.history ?? {};
+  const targets = collectTargets(prepared.plays, { ...outputs.stats, history: historyShown });
   log(`  targets: ${targets.tracks.size} tracks, ${targets.artists.size} artists, ${targets.albums.size} albums, ${targets.shows.size} shows`);
 
   let api = null;
@@ -94,7 +96,7 @@ async function main() {
 
   // ---- write
   fs.mkdirSync(outDir, { recursive: true });
-  for (const f of fs.readdirSync(outDir)) if (/^(stats-.*|index|lookup|art)\.json$/.test(f)) fs.rmSync(path.join(outDir, f));
+  for (const f of fs.readdirSync(outDir)) if (/^(stats-.*|index|lookup|art|history)\.json$/.test(f)) fs.rmSync(path.join(outDir, f));
   const write = (name, data) => {
     const file = path.join(outDir, name);
     fs.writeFileSync(file, JSON.stringify(data));
@@ -102,6 +104,7 @@ async function main() {
   };
   const written = [write('index.json', outputs.index), write('lookup.json', outputs.lookup), write('art.json', meta ?? {})];
   for (const [id, s] of Object.entries(outputs.stats)) written.push(write(`stats-${id}.json`, s));
+  if (outputs.history) written.push(write('history.json', outputs.history));
 
   log(`\nScopes:`);
   for (const s of outputs.index.scopes) {
