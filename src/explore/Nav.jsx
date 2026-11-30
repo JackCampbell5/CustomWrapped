@@ -34,12 +34,15 @@ export function NavList({ tabs, current, scopeId, onNavigate }) {
             href={hrefFor('explore', scopeId, t.id === 'overview' ? undefined : t.id)}
             aria-current={t.id === current ? 'page' : undefined}
             onClick={onNavigate}
-            className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
-              t.id === current ? 'bg-white/10 text-[#efefef]' : 'text-[#9c9c9c] hover:bg-white/5 hover:text-[#efefef]'
+            className={`flex min-h-11 items-start gap-3 rounded-xl px-3 py-2 transition-colors ${
+              t.id === current ? 'bg-white/10 text-[#efefef]' : 'text-[#c4c4c4] hover:bg-white/5 hover:text-[#efefef]'
             }`}
           >
-            <Icon name={t.icon} />
-            {t.label}
+            <Icon name={t.icon} className="mt-0.5 h-5 w-5" />
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">{t.label}</span>
+              {t.blurb && <span className="mt-0.5 block text-xs leading-snug text-pretty text-[#9c9c9c]">{t.blurb}</span>}
+            </span>
           </a>
         </li>
       ))}

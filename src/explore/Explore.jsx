@@ -68,9 +68,33 @@ export default function Explore({ index, scopeId, tab: tabParam }) {
   const Page = PAGES[tab];
   const current = tabs.find((t) => t.id === tab);
 
+  // "On this page": the page's top-level sections, read from the DOM so it always matches what's
+  // shown (a year without trips has no Places). Re-read when sections appear later (history.json).
+  const [sections, setSections] = useState([]);
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main) return undefined;
+    const read = () => {
+      const found = [...main.querySelectorAll(':scope > section[id], :scope > div:not([hidden]) > section[id]')]
+        .map((el) => ({ id: el.id, title: el.querySelector('h2')?.textContent?.trim() }))
+        .filter((x) => x.title);
+      setSections((prev) => (prev.map((x) => x.id).join() === found.map((x) => x.id).join() ? prev : found));
+    };
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(main, { childList: true });
+    return () => mo.disconnect();
+  }, [tab, s, scopeId]);
+  const jumpTo = (id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    el.querySelector('h2[tabindex="-1"]')?.focus({ preventScroll: true });
+  };
+
   return (
     <TipLayer>
-      <div className="min-h-full bg-[#0b0b0b] font-sans text-[#efefef] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <div className="min-h-full bg-[#0b0b0b] font-sans text-[#efefef] lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
         {/* The menu and year picker add ~20 controls before the content; let keyboard users skip them. */}
         <a href="#content" onClick={(e) => (e.preventDefault(), mainRef.current?.focus())} className="sr-only z-50 rounded-full bg-[#efefef] px-4 py-2 font-semibold text-black focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
           Skip to content
@@ -157,6 +181,21 @@ export default function Explore({ index, scopeId, tab: tabParam }) {
               <p className={`-mb-8 text-sm ${s.coverage?.partial && !s.coverage?.joined ? 'text-[#d28e05]' : 'text-[#9c9c9c]'}`}>
                 {f.coverageNote(s.coverage, s.scope)} · times in {index.timeZone.replace('_', ' ')}
               </p>
+              {sections.length >= 2 && (
+                <nav aria-label="On this page" className="-mb-6 flex flex-wrap items-center gap-2">
+                  <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-[#9c9c9c]">On this page</span>
+                  {sections.map((x) => (
+                    <button
+                      key={x.id}
+                      type="button"
+                      onClick={() => jumpTo(x.id)}
+                      className="min-h-8 rounded-full border border-white/10 bg-[#191919] px-3 py-1 text-sm text-[#c4c4c4] transition-colors hover:border-white/25 hover:text-[#efefef]"
+                    >
+                      {x.title}
+                    </button>
+                  ))}
+                </nav>
+              )}
               {Page && <Page s={s} index={index} onPick={pick} go={go} />}
               {/* Search stays mounted so its query and selection survive page changes. */}
               <div hidden={tab !== 'search'}>
