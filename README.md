@@ -3,7 +3,7 @@
 A local, private, custom year-in-review built from a Spotify data export. Vite + React (JavaScript), Tailwind, Framer Motion and Recharts.
 
 - **Story mode:** full-screen animated slides (about 30, depending on your data) ending in a summary card.
-- **Explore mode:** one page per year (and All time), with a side menu of 8 pages (a slide-in menu on phones): **Overview** (headline numbers plus a preview card for every page), **Over the years** (your history on All time, plus year vs. year), **Top music** (top 50s and your sound), **Habits & quirks**, **How & where** (how you listen and places), **Podcasts**, **Search** and **Your account**. Each page has its own link, e.g. `#/explore/2024/habits`; old links like `#/explore/2024/places` still work and jump to that section. Pages hide themselves when there's no data for them.
+- **Explore mode:** one page per year (and All time), with a side menu of 8 pages (a slide-in menu on phones): **Overview** (headline numbers plus a preview card for every page), **Over the years** (your history on All time, plus year vs. year), **Top music** (top 50s and your sound), **Habits & quirks**, **How & where** (how you listen and places), **Podcasts**, **Search** and **Your account**, plus **This fall** and **Behind the scenes** if you build the optional technical logs (see below). Each page has its own link, e.g. `#/explore/2024/habits`; old links like `#/explore/2024/places` still work and jump to that section. Pages hide themselves when there's no data for them.
 - Works with the **Account data** export (last ~12 months) today, and the **Extended streaming history** (lifetime) when it arrives. No code changes needed.
 
 ## Privacy first
@@ -83,6 +83,23 @@ When Spotify emails the lifetime export, unzip it anywhere under `data/raw/` (e.
 - A trip is listening outside your home country (the one with the most listening), with plays no more than 7 days apart (`TRIP_GAP_DAYS`). Location comes only from Spotify's country field; IP addresses are never read.
 - Year-over-year compare gets real multi-year comparisons.
 - **All time** gets its own Overview (the whole span, plus every year's #1 artist as a door into that year) and a **Your history** tab: year-by-year cards, artist arcs (each top artist shaded against their own peak year), rising and faded artists, comebacks (songs back after a year or more of silence), milestones (1st, 1,000th, 100,000th stream; 100,000 minutes...), when you first heard your favourites, your top song on this day in every year, and holiday and summer songs. Built by `scripts/lib/stats/history.js` into `src/generated/history.json`, which only the All-time pages load.
+
+## Optional: Technical log information
+
+Spotify's privacy page also offers **Technical log information**, which few people request. It's hundreds of app event files, mostly noise, and most of them keep only the last ~90 days. If you have it, unzip it anywhere under `data/raw/` and run:
+
+```sh
+npm run build:techlog   # data/raw -> src/generated/techlog.json, and nothing else
+```
+
+This is a separate step on purpose. It writes only `techlog.json` and leaves every other generated file alone (and `build:data` leaves `techlog.json` alone). Without the logs it does nothing. `node scripts/build-techlog.js --remove` deletes the file again. Song names come from the streaming history in `data/raw/` (the logs themselves mostly hold IDs), read directly, so the order you run the two builds in doesn't matter.
+
+With it, two pages appear:
+
+- **This fall** (only in the year the logs cover, plus 3 story slides before the summary): the headphones, speakers and car each song ended on, with each one's top songs; what you press on each device ("your Buds are for pausing"); volume by hour and by step; every daylist name and its words; what the AI DJ said to you; lyrics and Canvas favorites; podcast skip and speed controls; where your saves came from.
+- **Behind the scenes** (that year and All time): data used per week (Wi-Fi, cellular, from storage) and streaming quality; Release Radar, DJ and daylist graded (new to you? played afterwards?); On Repeat snapshot by snapshot; how shuffle orders a real playlist and whether it's fair; notifications; the time zone your phone was in each day (catches trips Places can't, inside one country); your devices, playback settings, connection, and the speakers and TVs Spotify spotted.
+
+Privacy: `scripts/lib/techlog/load.js` opens only the event types it lists (about 25 of 200+), and keeps only the listed fields from each. Bluetooth MAC addresses, IP hashes, tokens, share links and the BLE scans of people's devices near you are never read. Code: `scripts/lib/techlog/`.
 
 ## Commands
 

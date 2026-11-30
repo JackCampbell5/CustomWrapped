@@ -48,6 +48,14 @@ export function addModels(extra) {
 }
 const title = (s) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
+/** A model code's marketing name, or a readable fallback ("Samsung SM-X000"; long names stay as they are). */
+export function modelName(code, maker) {
+  if (!code) return undefined;
+  if (MODELS[code]) return MODELS[code];
+  if (/\s/.test(code) || !maker) return code;
+  return `${title(maker)} ${code}`;
+}
+
 /**
  * A readable device name from a raw platform string.
  * "Android OS 12 API 31 (samsung, SM-G991U)" -> "Galaxy S21"; "Windows 10 (10.0.19045; x64)" -> "Windows 10 PC".
