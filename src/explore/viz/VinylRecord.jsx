@@ -633,42 +633,69 @@ export function VinylYear({ data, kind, onPickDay, ...chart }) {
   );
 }
 
-/** One record on the shelf: a sleeve with the record peeking out behind it. */
-function Sleeve({ entry, tabIndex, onOpen, onKeyDown, innerRef, spinOnHover }) {
+/**
+ * Shelf layout math. Sleeve side s from the container width W; step = distance between neighbouring sleeve left edges.
+ * Fit: step = (W - s - 2*shift) / (n - 1), capped at 0.7 s (about 30% overlap) so a short shelf does not spread out.
+ * If the fit step would drop under the minimum visible slice (0.2 s) the slice is kept and the shelf scrolls sideways.
+ */
+export function shelfLayout(W, n) {
+  const s = clamp(Math.round(W * (W < 520 ? 0.34 : 0.2)), 96, 168);
+  const shift = Math.round(s * 0.2); // neighbours of the active sleeve slide apart by this much
+  const minStep = s * 0.2;
+  const maxStep = s * 0.7;
+  const fit = n > 1 ? (W - s - 2 * shift) / (n - 1) : maxStep;
+  const step = clamp(fit, minStep, maxStep);
+  const width = Math.round(s + 2 * shift + step * Math.max(0, n - 1));
+  return { s, shift, step, width, scroll: width > W + 1 };
+}
+
+/** Deterministic lean (about 2 to 4 degrees) from the year, alternating side. */
+export const leanFor = (year, i) => (i % 2 ? 1 : -1) * (2 + ((Math.abs(year) * 37) % 21) / 10);
+
+/** One record on the shelf: a standing sleeve with the disc peeking out of its top edge. */
+function Sleeve({ entry, i, n, lay, act, tabIndex, onOpen, onKeyDown, innerRef, spinOnHover, onAct, onPointerDownTap }) {
   const album = entry.album;
+  const active = act === i;
   const art = album ? <Art kind="albums" item={{ k: album.k, name: album.n, artist: album.a }} className="h-full w-full" /> : <GradientArt seed={String(entry.year)} label={String(entry.year)} className="h-full w-full" />;
-  const lift = 'motion-safe:group-hover:-translate-y-8 motion-safe:group-focus-visible:-translate-y-8';
-  const spin = spinOnHover ? 'motion-safe:group-hover:animate-[vinyl-spin_6s_linear_infinite] motion-safe:group-focus-visible:animate-[vinyl-spin_6s_linear_infinite]' : '';
+  const { s, shift, step } = lay;
+  const side = Math.sign(i - (n - 1) / 2);
+  const dx = act == null ? 0 : i < act ? -shift : i > act ? shift : 0;
+  const x = shift + i * step + dx;
+  const tf = active ? 'translateY(-10%) scale(1.05) rotate(0deg) rotateY(0deg)' : `rotate(${leanFor(entry.year, i)}deg) rotateY(${side * 6}deg)`;
   return (
-    <li className="w-40 shrink-0 snap-start">
+    <li className="shelf-item absolute bottom-0" style={{ left: x, width: s, height: s, zIndex: active ? n + 2 : i, transform: tf, transformOrigin: '50% 100%' }}>
       <button
         ref={innerRef}
         type="button"
         tabIndex={tabIndex}
         onClick={onOpen}
         onKeyDown={onKeyDown}
+        onPointerDown={onPointerDownTap}
+        onPointerEnter={(e) => e.pointerType === 'mouse' && onAct(i)}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && onAct(null, i)}
+        onFocus={() => onAct(i)}
+        onBlur={() => onAct(null, i)}
         aria-label={`${entry.year} record, ${f.int(entry.totalMin / 60)} hours. ${entry.headline.text}. Pull it out.`}
-        className="group block w-full rounded-md pt-10 text-left outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className="group relative block h-full w-full cursor-pointer rounded-sm text-left outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
-        <span className="relative block aspect-square w-full">
-          <span aria-hidden="true" className={`absolute inset-0 rounded-full bg-[#050505] ring-1 ring-white/15 transition-transform duration-300 ease-out ${lift}`}>
-            <span className={`absolute inset-0 block rounded-full ${spin}`} style={{ background: 'repeating-radial-gradient(circle at center, #0a0a0a 0 2px, #151515 2px 3px)' }}>
-              <span className="absolute inset-0 rounded-full" style={{ background: 'conic-gradient(from 30deg, transparent 0 8%, rgba(255,255,255,.12) 12%, transparent 18% 55%, rgba(255,255,255,.08) 60%, transparent 66%)' }} />
-              <span className="absolute top-1/2 left-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full ring-2 ring-black">
-                <GradientArt seed={album ? `${album.k}` : String(entry.year)} label={String(entry.year)} round className="h-full w-full" />
-              </span>
-            </span>
-          </span>
-          <span aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-md bg-[#191919] shadow-lg shadow-black/50 ring-1 ring-white/10">
-            {art}
-            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-2.5 pt-8 pb-2">
-              <span className="block font-display text-xl leading-none font-extrabold text-white tabular-nums">{entry.year}</span>
-              <span className="block text-xs text-white/80 tabular-nums">{f.int(entry.totalMin / 60)} hours</span>
+        <span
+          aria-hidden="true"
+          className="shelf-disc absolute rounded-full bg-[#050505] ring-1 ring-white/15"
+          style={{ left: '4%', width: '92%', aspectRatio: '1', top: 0, transform: active ? 'translate(7%, -40%)' : 'translate(0, -17%)' }}
+        >
+          <span className={`absolute inset-0 block rounded-full ${active && spinOnHover ? 'shelf-spin' : ''}`} style={{ background: 'repeating-radial-gradient(circle at center, #0a0a0a 0 2px, #151515 2px 3px)' }}>
+            <span className="absolute inset-0 rounded-full" style={{ background: 'conic-gradient(from 30deg, transparent 0 8%, rgba(255,255,255,.12) 12%, transparent 18% 55%, rgba(255,255,255,.08) 60%, transparent 66%)' }} />
+            <span className="absolute top-1/2 left-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full ring-2 ring-black">
+              <GradientArt seed={album ? `${album.k}` : String(entry.year)} label={String(entry.year)} round className="h-full w-full" />
             </span>
           </span>
         </span>
+        <span aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-sm bg-[#191919] shadow-[0_6px_14px_rgba(0,0,0,.55)] ring-1 ring-white/10">
+          {art}
+          <span className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-r from-black/45 to-transparent" />
+          <span className="absolute bottom-1.5 left-1.5 rounded-[3px] bg-[#efefef] px-1 py-px font-display text-[11px] leading-none font-extrabold text-[#0b0b0b] tabular-nums shadow-sm shadow-black/40">{entry.year}</span>
+        </span>
       </button>
-      <p className="mt-2 pr-2 text-xs text-pretty text-[#9c9c9c]">{entry.headline.text}</p>
     </li>
   );
 }
@@ -703,8 +730,11 @@ function PulledYear({ year, onClose, onPickDay, ...chart }) {
 export function VinylShelf({ data, onPickDay, spinOnHover = true, ...chart }) {
   const [open, setOpen] = useState(null);
   const [rove, setRove] = useState(0);
+  const [act, setAct] = useState(null); // hovered / focused / tapped sleeve index
+  const [wrapRef, W] = useWidth();
   const btns = useRef([]);
   const back = useRef(null);
+  const tap = useRef(null); // touch pointerdown: true when that sleeve was already raised, else false
   const shelf = data?.shelf ?? [];
   useEffect(() => {
     if (open == null) return undefined;
@@ -721,43 +751,76 @@ export function VinylShelf({ data, onPickDay, spinOnHover = true, ...chart }) {
   if (!shelf.length) return <Empty>No records on the shelf yet.</Empty>;
   if (open != null) return <PulledYear year={open} onClose={close} onPickDay={onPickDay} spinOnHover={spinOnHover} {...chart} />;
 
+  const n = shelf.length;
+  const lay = shelfLayout(W, n);
   const move = (i) => {
-    const j = clamp(i, 0, shelf.length - 1);
+    const j = clamp(i, 0, n - 1);
     setRove(j);
     btns.current[j]?.focus();
   };
   const keyFor = (i) => (e) => {
-    const k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: shelf.length - 1 }[e.key];
+    const k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: n - 1 }[e.key];
     if (k != null) {
       e.preventDefault();
       move(k);
     }
   };
-  const total = shelf.reduce((n, s) => n + s.totalMin, 0);
+  const onAct = (i, from) => setAct((cur) => (i != null ? i : cur === from ? null : cur));
+  const total = shelf.reduce((t, s) => t + s.totalMin, 0);
+  const shownIdx = act ?? rove;
+  const shown = shelf[shownIdx] ?? shelf[0];
+  const capW = Math.min(300, Math.max(160, W - 16));
+  const capX = clamp(lay.shift + shownIdx * lay.step + lay.s / 2, capW / 2 + 4, Math.max(capW / 2 + 4, lay.width - capW / 2 - 4));
   return (
     <div>
       <p className="font-display text-3xl font-extrabold text-balance text-[#efefef] @3xl:text-4xl">
-        {f.plural(shelf.length, 'record')}, {f.int(total / 60)} hours
+        {f.plural(n, 'record')}, {f.int(total / 60)} hours
       </p>
       <p className="mt-1 text-sm text-pretty text-[#9c9c9c]">One record per year, with its top album on the sleeve. Hover to peek, click or press Enter to pull one out.</p>
-      <ul className="-mx-1 mt-4 flex snap-x snap-mandatory gap-5 overflow-x-auto px-1 pb-3" aria-label="Your records, oldest first. Left and right arrows move along the shelf.">
-        {shelf.map((e, i) => (
-          <Sleeve
-            key={e.year}
-            entry={e}
-            tabIndex={rove === i ? 0 : -1}
-            spinOnHover={spinOnHover}
-            innerRef={(el) => {
-              btns.current[i] = el;
-            }}
-            onOpen={() => {
-              setRove(i);
-              setOpen(e.year);
-            }}
-            onKeyDown={keyFor(i)}
-          />
-        ))}
-      </ul>
+      <div ref={wrapRef} className="shelf-wall mt-4 overflow-x-auto overflow-y-hidden rounded-lg pt-4" style={{ overscrollBehaviorX: 'contain' }}>
+        <div className="relative mx-auto" style={{ width: lay.width, perspective: 900, perspectiveOrigin: '50% 60%' }}>
+          <ul className="relative z-10 -mb-2" style={{ height: Math.round(lay.s * 1.5) }} aria-label="Your records, oldest first. Left and right arrows move along the shelf.">
+            {shelf.map((e, i) => (
+              <Sleeve
+                key={e.year}
+                entry={e}
+                i={i}
+                n={n}
+                lay={lay}
+                act={act}
+                tabIndex={rove === i ? 0 : -1}
+                spinOnHover={spinOnHover}
+                innerRef={(el) => {
+                  btns.current[i] = el;
+                }}
+                onAct={onAct}
+                onPointerDownTap={(ev) => {
+                  tap.current = ev.pointerType === 'touch' ? act === i : null;
+                }}
+                onOpen={() => {
+                  const firstTap = tap.current === false;
+                  tap.current = null;
+                  setRove(i);
+                  if (firstTap) {
+                    setAct(i);
+                    return;
+                  }
+                  setOpen(e.year);
+                }}
+                onKeyDown={keyFor(i)}
+              />
+            ))}
+          </ul>
+          <div className="shelf-plank relative z-0" aria-hidden="true">
+            <div className="shelf-top" />
+            <div className="shelf-front">
+              <span className="shelf-caption absolute top-1/2 text-center text-[11px] leading-tight text-[#cfcfcf]" style={{ left: capX, width: capW, transform: 'translate(-50%, -50%)' }}>
+                <span className="font-semibold text-[#efefef] tabular-nums">{shown.year}</span> · {f.int(shown.totalMin / 60)} h · <span className="text-[#9c9c9c]">{shown.headline.text}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
       <details className="mt-3 text-sm text-[#9c9c9c]">
         <summary className="cursor-pointer select-none hover:text-[#efefef]">Show as table</summary>
         <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-white/10">
