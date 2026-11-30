@@ -90,6 +90,15 @@ export function buildOutputs({ plays, playlists, report }, raw, opts = {}) {
   return { index, stats, lookup: buildLookup(plays), history: computeHistory(plays, { globals }) };
 }
 
+/** Per-scope play slices for the visible scopes in outputs.index.scopes (years by local year, plus "all"). */
+export function scopeSlices(plays, outputs) {
+  return outputs.index.scopes.map((s) => ({
+    id: s.id,
+    year: s.year,
+    plays: s.id === 'all' ? plays : plays.filter((p) => String(p.year) === s.id),
+  }));
+}
+
 /** Add enrichment-derived sections (genres, decades, explicit...) to already-built outputs. */
 export function attachEnrichment(outputs, plays, meta) {
   if (!meta) return outputs;

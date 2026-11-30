@@ -62,6 +62,10 @@ export function Empty({ children }) {
   return <p className="rounded-xl border border-dashed border-white/15 p-6 text-center text-sm text-[#9c9c9c]">{children}</p>;
 }
 
+// A column is a label string, or { label, align?: 'left'|'right'|'center' }.
+const colLabel = (c) => (typeof c === 'string' ? c : c.label);
+const alignClass = (c) => (c && typeof c === 'object' && c.align === 'right' ? 'text-right' : c && typeof c === 'object' && c.align === 'center' ? 'text-center' : '');
+
 export function TableView({ caption, columns, rows }) {
   return (
     <details className="mt-3 text-sm text-[#9c9c9c]">
@@ -72,8 +76,8 @@ export function TableView({ caption, columns, rows }) {
           <thead className="sticky top-0 bg-[#191919]">
             <tr>
               {columns.map((c) => (
-                <th key={c} scope="col" className="px-3 py-2 font-semibold text-[#efefef]">
-                  {c}
+                <th key={colLabel(c)} scope="col" className={`px-3 py-2 font-semibold text-[#efefef] ${alignClass(c)}`}>
+                  {colLabel(c)}
                 </th>
               ))}
             </tr>
@@ -82,7 +86,7 @@ export function TableView({ caption, columns, rows }) {
             {rows.map((r, i) => (
               <tr key={i} className="border-t border-white/5">
                 {r.map((c, j) => (
-                  <td key={j} className="px-3 py-1.5">
+                  <td key={j} className={`px-3 py-1.5 ${alignClass(columns[j])}`}>
                     {c}
                   </td>
                 ))}

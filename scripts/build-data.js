@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadRaw } from './lib/load.js';
 import { preparePlays, buildOutputs, attachEnrichment } from './lib/pipeline.js';
+import { buildViz } from './lib/viz/index.js';
 import { addModels } from './lib/normalize.js';
 import { collectTargets, resolveTargets, buildMeta } from './lib/enrich.js';
 import { openCache } from './lib/spotify/cache.js';
@@ -115,6 +116,18 @@ async function main() {
   const written = [write('index.json', outputs.index), write('lookup.json', outputs.lookup), write('art.json', meta ?? {})];
   for (const [id, s] of Object.entries(outputs.stats)) written.push(write(`stats-${id}.json`, s));
   if (outputs.history) written.push(write('history.json', outputs.history));
+
+  // ---- visualization data (src/generated/viz/*.json); regenerated from scratch each run
+  const vizDir = path.join(outDir, 'viz');
+  fs.mkdirSync(vizDir, { recursive: true });
+  for (const f of fs.readdirSync(vizDir)) if (f.endsWith('.json')) fs.rmSync(path.join(vizDir, f));
+  for (const [name, data] of Object.entries(buildViz(prepared, outputs))) {
+    const file = path.join(vizDir, name);
+    fs.writeFileSync(file, JSON.stringify(data));
+    const kb = fs.statSync(file).size / 1024;
+    written.push(`viz/${name} (${kb.toFixed(0)} KB)`);
+    if (kb > 300) console.warn(`  ! viz/${name} is ${kb.toFixed(0)} KB (over 300 KB); consider trimming or aggregating it`);
+  }
 
   log(`\nScopes:`);
   for (const s of outputs.index.scopes) {

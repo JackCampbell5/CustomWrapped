@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from 'react';
-import { itemKey, norm } from '../../scripts/lib/normalize.js';
+import { artKey } from '../lib/artKey.js';
+import { gradientHues } from '../lib/hash.js';
 import { useJson } from '../data/load.js';
 
 const ArtContext = createContext(null);
@@ -9,27 +10,12 @@ export function ArtProvider({ children }) {
   return <ArtContext.Provider value={data && data.tracks ? data : null}>{children}</ArtContext.Provider>;
 }
 
+export { artKey };
 export const useArtMeta = () => useContext(ArtContext);
-
-/** Resolve the art.json key for an item. kind: tracks | artists | albums | shows */
-export function artKey(kind, { k, name, artist }) {
-  if (k) return k;
-  if (kind === 'tracks' || kind === 'albums') return itemKey(artist, name);
-  return norm(name);
-}
-
-function hash(s) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
 
 /** Deterministic gradient art used when there is no Spotify image (or no API keys). */
 export function GradientArt({ seed, label, className = '', round = false }) {
-  const h = hash(seed || label || '?');
-  const h1 = h % 360;
-  const h2 = (h1 + 50 + ((h >> 9) % 140)) % 360;
-  const angle = (h >> 3) % 360;
+  const { h1, h2, angle } = gradientHues(seed || label || '?');
   const initials = String(label ?? '?')
     .replace(/[^\p{L}\p{N} ]/gu, '')
     .split(/\s+/)

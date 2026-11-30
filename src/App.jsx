@@ -7,6 +7,8 @@ import Setup from './components/Setup.jsx';
 
 const StoryPlayer = lazy(() => import('./story/StoryPlayer.jsx'));
 const Explore = lazy(() => import('./explore/Explore.jsx'));
+// Dev-only viz playground; the DEV guard is statically false in production so the chunk is dropped.
+const Lab = import.meta.env.DEV ? lazy(() => import('./explore/viz/Lab.jsx')) : null;
 
 const Loading = () => (
   <div className="grid h-full place-items-center text-white/60" aria-busy="true">
@@ -26,7 +28,9 @@ export default function App() {
   return (
     <ArtProvider>
       <Suspense fallback={<Loading />}>
-        {route.view === 'story' && scope ? (
+        {Lab && route.view === 'lab' ? (
+          <Lab index={index} vizId={route.scope} scopeId={route.tab} />
+        ) : route.view === 'story' && scope ? (
           <StoryPlayer index={index} scopeId={scope} onExit={() => navigate('home')} onExplore={() => navigate('explore', scope)} />
         ) : route.view === 'explore' && scope ? (
           <Explore index={index} scopeId={scope} tab={route.tab} />
