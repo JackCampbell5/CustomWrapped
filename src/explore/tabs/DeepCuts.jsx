@@ -1,5 +1,6 @@
 import { Art } from '../../components/Art.jsx';
 import * as f from '../../lib/format.js';
+import Soundtrack from '../Soundtrack.jsx';
 import { Card, Section } from '../ui.jsx';
 
 export function QuirkList({ title, subtitle, items, value, kind = 'tracks' }) {
@@ -25,7 +26,7 @@ export function QuirkList({ title, subtitle, items, value, kind = 'tracks' }) {
   );
 }
 
-export default function DeepCuts({ s }) {
+export default function DeepCuts({ s, onPick }) {
   const q = s.quirks;
   return (
     <Section id="quirks" title="Deep cuts & quirks">
@@ -63,21 +64,12 @@ export default function DeepCuts({ s }) {
             ))}
         </Card>
       </div>
-      <Card title={s.year ? 'Soundtrack of the year' : 'Soundtrack, month by month'} subtitle="Each month's most-played song" className="mt-3">
-        <ol className="grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
-          {q.soundtrack
-            .filter((m) => m.track)
-            .map((m) => (
-              <li key={m.month} className="flex items-center gap-3">
-                <span className="w-16 shrink-0 text-sm text-[#9c9c9c]">{f.monthYear(m.month)}</span>
-                <Art kind="tracks" item={m.track} small className="h-9 w-9 shrink-0 rounded" />
-                <span className="min-w-0 text-sm">
-                  <span className="block truncate">{m.track.name}</span>
-                  <span className="block truncate text-xs text-[#9c9c9c]">{m.track.artist}</span>
-                </span>
-              </li>
-            ))}
-        </ol>
+      <Card
+        title={s.year ? 'Soundtrack of the year' : 'Soundtrack, month by month'}
+        subtitle={s.year ? "Each month's most-played song. Pick one to see its history." : 'Your #1 song for every month since you joined. Pick a cover to see its history.'}
+        className="mt-3"
+      >
+        <Soundtrack soundtrack={q.soundtrack} isAll={!s.year} onPick={onPick} />
       </Card>
     </Section>
   );
