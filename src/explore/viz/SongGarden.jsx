@@ -1,8 +1,8 @@
-// Song garden: your top songs as flowers planted in rows.
+// Song garden: your top songs as flowers in one garden bed, planted in staggered depth rows (back rows are smaller and dimmer only for depth).
 //   stem   = how long you've known the song (sqrt scale)      petals = months (a year) or years (All time)
 //   petal length = streams that month / year (sqrt)           petal color = usual time of day
 //   center = cover art, bigger = more streams                 leaf = skipped a lot      grey and drooping = binged, then abandoned
-// The flowers are one tab stop with roving focus (arrows move, Home / End jump, Enter opens the song in Search).
+// The flowers are one tab stop with roving focus (left / right follow the scene, up / down change depth row, Home / End jump, Enter opens the song in Search).
 // Hovering or focusing lifts a flower to 1.6x: a <use> clone is drawn on top so it is never hidden by its neighbors.
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Art, artKey, useArtMeta } from '../../components/Art.jsx';
@@ -149,8 +149,130 @@ export const FlowerMark = memo(function FlowerMark({ fl, maxima, g, id, src, dir
   );
 });
 
+const SOIL_TOP = '#4a3828';
+const SOIL_BOT = '#17120e';
+const GRASS = ['#2c5a3a', '#3f7a4c', '#5a9a5e'];
+const jit = (k, tag) => (hash(`${k}|${tag}`) % 2001) / 1000 - 1; // deterministic -1..1
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+
+/** Row visiting order that puts consecutive songs on well separated depths, e.g. 5 rows -> 0 3 1 4 2. */
+function interleave(n) {
+  if (n < 3) return Array.from({ length: n }, (_, i) => i);
+  let step = Math.round(n / 2);
+  while (gcd(step, n) !== 1) step++;
+  return Array.from({ length: n }, (_, i) => (i * step) % n);
+}
+
+/**
+ * Pure layout of the garden bed: which depth row each flower is planted in, where, how big, how far it leans.
+ * Rows are numbered 0 = back (higher on the bed, smaller, dimmer) to rows - 1 = front (full size).
+ * 'first': flower i keeps its place in time (global x), depth rotates through the rows so neighbours overlap.
+ * 'streams': biggest songs fill the front row first, and inside a row the biggest sit nearest the center.
+ * @param {{ items: any[], maxima: any, sort: 'first'|'streams', W: number, small: boolean, columns?: number, petalScale?: number, stemScale?: number, labelsOn?: boolean }} p
+ */
+export function gardenLayout({ items, maxima, sort, W, small, columns, petalScale = 1, stemScale = 1, labelsOn = false }) {
+  const N = items.length;
+  let rows = columns ? Math.ceil(N / clamp(Math.round(columns), 2, 40)) : small ? (N > 50 ? 7 : 5) : N > 50 ? 5 : 4;
+  rows = clamp(rows, 1, Math.max(1, Math.ceil(N / 3)));
+  const perRow = Math.max(1, Math.ceil(N / rows));
+  const cellW = clamp((W / perRow) * 1.35, small ? 26 : 34, 96);
+  const g = geometry(cellW, clamp(petalScale, 0.5, 1.5), clamp(stemScale, 0.4, 1.6));
+  const ext = g.stemMax + g.R;
+  const sBack = small ? 0.78 : 0.72;
+  const scaleOf = (r) => (rows > 1 ? sBack + ((1 - sBack) * r) / (rows - 1) : 1);
+  const dimOf = (r) => (rows > 1 ? 0.7 + (0.3 * r) / (rows - 1) : 1);
+  const topPad = 14;
+  const y0 = topPad + ext * scaleOf(0);
+  const gap = clamp(ext * 0.3, 14, 44);
+  const gyOf = (r) => y0 + r * gap;
+  const foot = labelsOn ? 40 : 30;
+  const H = Math.round(gyOf(rows - 1) + foot);
+  const m = Math.max(cellW * 0.5, 14);
+  const inner = Math.max(40, W - 2 * m);
+  const slotRow = inner / perRow;
+
+  const rowOf = new Array(N);
+  const xOf = new Array(N);
+  if (sort === 'streams') {
+    const base = Math.floor(N / rows);
+    const extra = N % rows;
+    let at = 0;
+    for (let fr = 0; fr < rows; fr++) {
+      const r = rows - 1 - fr;
+      const n = base + (fr < extra ? 1 : 0);
+      const ids = Array.from({ length: n }, (_, k) => at + k);
+      at += n;
+      const slot = inner / Math.max(1, n);
+      const shift = n > 1 ? (r % 2 ? 0.2 : -0.2) * slot : 0;
+      const xs = Array.from({ length: n }, (_, j) => m + slot * (j + 0.5) + shift).sort((a, b) => Math.abs(a - W / 2) - Math.abs(b - W / 2));
+      ids.forEach((i, k) => {
+        rowOf[i] = r;
+        xOf[i] = xs[k] + jit(items[i].k, 'x') * slot * 0.25;
+      });
+    }
+  } else {
+    const order = interleave(rows);
+    items.forEach((fl, i) => {
+      rowOf[i] = order[i % rows];
+      xOf[i] = m + ((i + 0.5) / N) * inner + jit(fl.k, 'x') * slotRow * 0.3;
+    });
+  }
+
+  const pts = items.map((fl, i) => {
+    const r = rowOf[i];
+    const s = scaleOf(r);
+    const x = clamp(xOf[i], m * 0.6, W - m * 0.6);
+    const gy = gyOf(r) + jit(fl.k, 'y') * 2.5;
+    const lean = jit(fl.k, 'lean') * 6;
+    const sway = hash(fl.k) % 2 ? 1 : -1;
+    const L = layoutOf(fl, maxima, g, sway);
+    const [rx, ry] = rot(L.hx, L.hy, (lean * Math.PI) / 180);
+    return { x, gy, r, s, lean, hx: x + rx * s, hy: gy + ry * s, rx, ry, reach: L.reach, rr: Math.max(10, L.reach * s + 3) };
+  });
+  const byX = (a, b) => pts[a].x - pts[b].x || pts[a].r - pts[b].r;
+  const seq = pts.map((_, i) => i).sort(byX);
+  const rowIds = Array.from({ length: rows }, (_, r) => seq.filter((i) => pts[i].r === r));
+  return { N, rows, perRow, cellW, g, H, ext, y0, gap, foot, m, scaleOf, dimOf, gyOf, pts, seq, rowIds };
+}
+
+/** One wavy line across the full width (soil edge), seeded so it is stable. */
+const wave = (x, y, seed) => y + 2.6 * Math.sin(x / 41 + seed) + 1.6 * Math.sin(x / 17 + seed * 2.3);
+
+/** A tuft of grass blades as path data, split in two shades by blade. */
+function tuft(x, y, key, sc) {
+  const out = ['', ''];
+  const n = 3 + (hash(`${key}n`) % 3);
+  for (let b = 0; b < n; b++) {
+    const hh = hash(`${key}b${b}`);
+    const bx = x + (b - (n - 1) / 2) * 2.4 * sc + ((hh % 7) - 3) * 0.3 * sc;
+    const h = (6 + (hh % 10)) * sc;
+    const lean = (((hh >> 4) % 100) / 100 - 0.5) * h * 0.9;
+    const w = 1.2 * sc;
+    out[hh & 1] += `M${(bx - w).toFixed(1)} ${y.toFixed(1)}Q${bx.toFixed(1)} ${(y - h * 0.6).toFixed(1)} ${(bx + lean).toFixed(1)} ${(y - h).toFixed(1)}Q${(bx + 0.5 * sc).toFixed(1)} ${(y - h * 0.5).toFixed(1)} ${(bx + w).toFixed(1)} ${y.toFixed(1)}Z`;
+  }
+  return out;
+}
+
+/** A few year labels along the front edge: [{ year, x }] at the first flower heard that year. */
+function yearMarks(items, pts, W) {
+  const firstAt = new Map();
+  items.forEach((fl, i) => {
+    const y = String(fl.firstEver ?? '').slice(0, 4);
+    if (/^\d{4}$/.test(y) && (!firstAt.has(y) || pts[i].x < firstAt.get(y))) firstAt.set(y, pts[i].x);
+  });
+  const all = [...firstAt].sort((a, b) => a[0].localeCompare(b[0]));
+  if (all.length < 2) return [];
+  const want = Math.min(6, Math.max(3, Math.floor(W / 130)), all.length);
+  const picked = [];
+  for (let k = 0; k < want; k++) {
+    const [year, x] = all[Math.round((k * (all.length - 1)) / Math.max(1, want - 1))];
+    if (!picked.length || x - picked[picked.length - 1].x >= 44) picked.push({ year, x: Math.max(x, 14) });
+  }
+  return picked;
+}
+
 /** The lifted clone: scales up from the soil point (instantly under reduced motion). */
-function Lift({ href, x, y, reduced }) {
+function Lift({ href, x, y, lean, from, to, reduced }) {
   const [on, setOn] = useState(reduced);
   useEffect(() => {
     if (reduced) return undefined;
@@ -158,8 +280,8 @@ function Lift({ href, x, y, reduced }) {
     return () => cancelAnimationFrame(r);
   }, [reduced]);
   return (
-    <g transform={`translate(${x} ${y})`} pointerEvents="none" aria-hidden="true">
-      <use href={href} style={{ transform: `scale(${reduced || on ? LIFT : 1})`, transformOrigin: '0 0', transition: reduced ? 'none' : 'transform 140ms ease-out' }} />
+    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${lean.toFixed(2)})`} pointerEvents="none" aria-hidden="true">
+      <use href={href} style={{ transform: `scale(${reduced || on ? to : from})`, transformOrigin: '0 0', transition: reduced ? 'none' : 'transform 140ms ease-out' }} />
     </g>
   );
 }
@@ -180,11 +302,11 @@ function PetalBars({ fl, labels, color }) {
 }
 
 /**
- * The garden itself.
+ * The garden itself: one bed, flowers in staggered depth rows (back rows higher, smaller, dimmer).
  * @param {{
  *   data: any, count?: 50|100, sort?: 'first'|'streams', columns?: number, petalScale?: number, stemScale?: number,
  *   showLabels?: boolean, onPickSong?: (item: { key: string, name: string, artist?: string }) => void, summary?: string
- * }} p
+ * }} p  columns = flowers per depth row (Lab knob); showLabels names the front row only (off by default)
  */
 export function GardenChart({ data, count = 50, sort = 'first', columns, petalScale = 1, stemScale = 1, showLabels, onPickSong, summary }) {
   const tip = useTip();
@@ -210,32 +332,76 @@ export function GardenChart({ data, count = 50, sort = 'first', columns, petalSc
   const N = items.length;
   const small = width < MOBILE_W;
   const W = Math.max(240, width);
-  const cols = clamp(columns ? Math.round(columns) : Math.floor(W / (small ? 62 : 92)), 2, 24);
-  const cellW = W / cols;
-  const labelsOn = showLabels ?? (!small && count <= 50);
-  const g = useMemo(() => geometry(cellW, clamp(petalScale, 0.5, 1.5), clamp(stemScale, 0.4, 1.6)), [cellW, petalScale, stemScale]);
-  const rows = Math.ceil(N / cols);
-  const rowH = 6 + g.R + g.stemMax + 8 + (labelsOn ? 16 : 4);
-  const H = rows * rowH + 4;
-  const soilY = (r) => r * rowH + 6 + g.R + g.stemMax;
-  const cellX = (i) => (i % cols) * cellW + cellW / 2;
+  const labelsOn = Boolean(showLabels);
   const maxima = data.maxima;
   const labels = data.petalLabels ?? [];
-  const cur0 = clamp(cur, 0, N - 1);
+  const lay = useMemo(
+    () => gardenLayout({ items, maxima, sort, W, small, columns, petalScale, stemScale, labelsOn }),
+    [items, maxima, sort, W, small, columns, petalScale, stemScale, labelsOn],
+  );
+  const { g, H, pts, seq, rowIds, rows } = lay;
+  const cur0 = clamp(cur, 0, Math.max(0, N - 1));
+
+  const bed = useMemo(() => {
+    const seed = (hash(items[0]?.k ?? 'garden') % 628) / 100;
+    const top = lay.y0 - 9;
+    let edge = '';
+    for (let x = 0; x <= W + 8; x += 8) edge += `${x ? 'L' : 'M'}${x} ${wave(x, top, seed).toFixed(1)}`;
+    const soil = `${edge}L${W} ${H}L0 ${H}Z`;
+    let specks = '';
+    const nSp = Math.round(W / 9);
+    for (let k = 0; k < nSp; k++) {
+      const hh = hash(`${items[0]?.k ?? 'garden'}|sp${k}`);
+      const x = ((hh % 1000) / 1000) * W;
+      const y = top + 8 + (((hh >> 10) % 1000) / 1000) * (H - top - 12);
+      specks += `M${x.toFixed(1)} ${y.toFixed(1)}h${1 + (hh % 3)}`;
+    }
+    const lines = Array.from({ length: rows }, (_, r) => {
+      let d = '';
+      const y = lay.gyOf(r) + 3;
+      for (let x = 0; x <= W + 12; x += 12) d += `${x ? 'L' : 'M'}${x} ${wave(x, y, seed + r).toFixed(1)}`;
+      return d;
+    });
+    const grass = Array.from({ length: rows }, (_, r) => {
+      const sc = lay.scaleOf(r) * clamp(lay.cellW / 62, 0.55, 1.2);
+      let dark = '';
+      let light = '';
+      const add = (x, y, key) => {
+        const [a, b] = tuft(x, y, key, sc);
+        dark += a;
+        light += b;
+      };
+      rowIds[r].forEach((i) => {
+        add(pts[i].x + jit(items[i].k, 'g1') * lay.cellW * 0.22, pts[i].gy + 1, `${items[i].k}|g1`);
+        add(pts[i].x + 6 + jit(items[i].k, 'g2') * lay.cellW * 0.4, pts[i].gy + 2, `${items[i].k}|g2`);
+      });
+      const extras = Math.round(W / (small ? 46 : 64));
+      for (let k = 0; k < extras; k++) {
+        const hh = hash(`${seed}|r${r}x${k}`);
+        add(((hh % 1000) / 1000) * W, lay.gyOf(r) + 1 + ((hh >> 12) % 4), `${seed}|r${r}x${k}`);
+      }
+      return { dark, light };
+    });
+    return { soil, specks, lines, grass };
+  }, [lay, items, W, small, H, pts, rowIds, rows]);
+  const years = useMemo(() => (sort === 'first' ? yearMarks(items, pts, W) : []), [sort, items, pts, W]);
 
   const srcOf = (fl) => {
     const m = meta?.tracks?.[artKey('tracks', { k: fl.k, name: fl.n, artist: fl.a })];
     return m ? (m.imgSm ?? m.img ?? null) : null;
   };
 
+  const liftTo = (p) => LIFT * Math.max(p.s, 0.9);
+
   const showTip = (i) => {
     const r = svgRef.current?.getBoundingClientRect();
     const fl = items[i];
-    if (!r || !fl || lastTip.current === i) return;
+    const p = pts[i];
+    if (!r || !fl || !p || lastTip.current === i) return;
     lastTip.current = i;
-    const L = layoutOf(fl, maxima, g, 1);
-    const top = soilY(Math.floor(i / cols)) - (Math.abs(L.hy) + L.reach) * LIFT;
-    const at = { left: r.left + cellX(i), top: r.top + Math.max(0, top), width: 0 };
+    const sl = liftTo(p);
+    const top = p.gy + sl * p.ry - sl * p.reach;
+    const at = { left: r.left + p.x + sl * p.rx, top: r.top + Math.max(0, top), width: 0 };
     tip(
       `${f.int(fl.streams)} streams`,
       <span className="flex max-w-60 flex-col gap-1.5">
@@ -264,20 +430,30 @@ export function GardenChart({ data, count = 50, sort = 'first', columns, petalSc
   };
 
   const pickOf = (i) => onPickSong?.({ key: items[i].k, name: items[i].n, artist: items[i].a });
-  const focusAt = (i) => {
-    const j = clamp(i, 0, N - 1);
-    setCur(j);
-    nodes.current.get(j)?.focus();
+  const focusItem = (i) => {
+    if (i == null || !items[i]) return;
+    setCur(i);
+    nodes.current.get(i)?.focus();
+  };
+  const stepSeq = (d) => focusItem(seq[clamp(seq.indexOf(cur0) + d, 0, N - 1)]);
+  // up / down: the nearest flower (by x) in the next row that has one
+  const stepRow = (d) => {
+    const here = pts[cur0];
+    for (let r = here.r + d; r >= 0 && r < rows; r += d) {
+      if (!rowIds[r].length) continue;
+      focusItem(rowIds[r].reduce((best, i) => (Math.abs(pts[i].x - here.x) < Math.abs(pts[best].x - here.x) ? i : best)));
+      return;
+    }
   };
   const onKeyDown = (e) => {
     kbd.current = true;
     const keys = {
-      ArrowLeft: () => focusAt(cur0 - 1),
-      ArrowRight: () => focusAt(cur0 + 1),
-      ArrowUp: () => focusAt(cur0 - cols),
-      ArrowDown: () => focusAt(cur0 + cols),
-      Home: () => focusAt(0),
-      End: () => focusAt(N - 1),
+      ArrowLeft: () => stepSeq(-1),
+      ArrowRight: () => stepSeq(1),
+      ArrowUp: () => stepRow(-1),
+      ArrowDown: () => stepRow(1),
+      Home: () => focusItem(seq[0]),
+      End: () => focusItem(seq[N - 1]),
       Enter: () => pickOf(cur0),
       ' ': () => pickOf(cur0),
     };
@@ -289,6 +465,8 @@ export function GardenChart({ data, count = 50, sort = 'first', columns, petalSc
 
   const active = hover ?? (focused && kbd.current ? cur0 : null) ?? touchSel;
   const ids = (i) => `${uid}f${i}`;
+  const front = rows - 1;
+  const ring = focused && kbd.current && pts[cur0] ? { x: pts[cur0].x + liftTo(pts[cur0]) * pts[cur0].rx, y: pts[cur0].gy + liftTo(pts[cur0]) * pts[cur0].ry, r: pts[cur0].reach * liftTo(pts[cur0]) + 5 } : null;
 
   return (
     <div ref={wrapRef} className="w-full">
@@ -312,29 +490,65 @@ export function GardenChart({ data, count = 50, sort = 'first', columns, petalSc
           }
         }}
       >
-        <g aria-hidden="true" pointerEvents="none">
-          {Array.from({ length: rows }, (_, r) => (
-            <line key={r} x1="0" x2={W} y1={soilY(r)} y2={soilY(r)} stroke={T.axis} strokeWidth="1.5" strokeLinecap="round" />
+        <defs>
+          <linearGradient id={`${uid}sky`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#1a2238" stopOpacity="0.55" />
+            <stop offset="0.7" stopColor="#1a2238" stopOpacity="0.12" />
+            <stop offset="1" stopColor="#1a2238" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id={`${uid}soil`} gradientUnits="userSpaceOnUse" x1="0" y1={lay.y0 - 10} x2="0" y2={H}>
+            <stop offset="0" stopColor={SOIL_TOP} />
+            <stop offset="1" stopColor={SOIL_BOT} />
+          </linearGradient>
+          <clipPath id={`${uid}bedclip`}>
+            <rect x="0" y="0" width={W} height={H} rx="12" />
+          </clipPath>
+        </defs>
+
+        <g aria-hidden="true" pointerEvents="none" clipPath={`url(#${uid}bedclip)`}>
+          <rect x="0" y="0" width={W} height={H} fill={`url(#${uid}sky)`} />
+          <path d={bed.soil} fill={`url(#${uid}soil)`} />
+          <path d={bed.specks} stroke="#6b5640" strokeOpacity="0.45" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+          {bed.lines.map((d, r) => (
+            <path key={r} d={d} stroke="#0b0805" strokeOpacity="0.28" strokeWidth="1.5" fill="none" />
           ))}
         </g>
 
         <g aria-hidden="true" pointerEvents="none">
-          {items.map((fl, i) => (
-            <g key={fl.k} transform={`translate(${cellX(i)} ${soilY(Math.floor(i / cols))})`}>
-              <FlowerMark fl={fl} maxima={maxima} g={g} id={ids(i)} src={srcOf(fl)} />
+          {rowIds.map((rowItems, r) => (
+            <g key={r} opacity={lay.dimOf(r)}>
+              {rowItems.map((i) => (
+                <g key={items[i].k} transform={`translate(${pts[i].x.toFixed(1)} ${pts[i].gy.toFixed(1)}) rotate(${pts[i].lean.toFixed(2)}) scale(${pts[i].s.toFixed(3)})`}>
+                  <FlowerMark fl={items[i]} maxima={maxima} g={g} id={ids(i)} src={srcOf(items[i])} />
+                </g>
+              ))}
+              <path d={bed.grass[r].dark} fill={GRASS[0]} />
+              <path d={bed.grass[r].light} fill={GRASS[r === front ? 2 : 1]} />
             </g>
           ))}
         </g>
 
-        {active != null && items[active] && <Lift key={`${active}-${cols}-${count}-${sort}`} href={`#${ids(active)}`} x={cellX(active)} y={soilY(Math.floor(active / cols))} reduced={reduced} />}
+        {years.length > 0 && (
+          <g aria-hidden="true" pointerEvents="none" fontSize="10" fill="#b9a58c" fillOpacity="0.65">
+            {years.map((y) => (
+              <g key={y.year}>
+                <line x1={y.x} x2={y.x} y1={lay.gyOf(front) + (labelsOn ? 20 : 8)} y2={lay.gyOf(front) + (labelsOn ? 25 : 13)} stroke="#b9a58c" strokeOpacity="0.4" />
+                <text x={y.x} y={lay.gyOf(front) + (labelsOn ? 36 : 25)} textAnchor="middle">
+                  {y.year}
+                </text>
+              </g>
+            ))}
+          </g>
+        )}
 
         {labelsOn && (
           <g aria-hidden="true" pointerEvents="none" fontSize="10" textAnchor="middle" fill={T.text2}>
-            {items.map((fl, i) => {
-              const chars = Math.max(3, Math.floor((cellW - 4) / 5.2));
+            {rowIds[front].map((i) => {
+              const fl = items[i];
+              const chars = Math.max(3, Math.floor(W / lay.perRow / 5.2));
               const text = fl.n.length <= chars ? fl.n : `${fl.n.slice(0, chars - 1).trimEnd()}…`;
               return (
-                <text key={fl.k} x={cellX(i)} y={soilY(Math.floor(i / cols)) + 13} opacity={active != null && active !== i ? 0.5 : 1}>
+                <text key={fl.k} x={pts[i].x} y={pts[i].gy + 14} opacity={active != null && active !== i ? 0.5 : 1}>
                   {text}
                 </text>
               );
@@ -342,10 +556,10 @@ export function GardenChart({ data, count = 50, sort = 'first', columns, petalSc
           </g>
         )}
 
-        <g role="group" aria-label="Songs. Arrow keys move between flowers, Enter opens the song." onKeyDown={onKeyDown}>
-          {items.map((fl, i) => {
-            const x = cellX(i) - cellW / 2;
-            const top = soilY(Math.floor(i / cols)) - g.stemMax - g.R;
+        <g role="group" aria-label="Songs. Arrow keys move between flowers, up and down between rows, Enter opens the song." onKeyDown={onKeyDown}>
+          {rowIds.flat().map((i) => {
+            const fl = items[i];
+            const p = pts[i];
             return (
               <g
                 key={fl.k}
@@ -394,16 +608,21 @@ export function GardenChart({ data, count = 50, sort = 'first', columns, petalSc
                   pickOf(i);
                 }}
               >
-                <rect x={x} y={top} width={cellW} height={soilY(Math.floor(i / cols)) + (labelsOn ? 18 : 6) - top} fill="transparent" />
+                <line x1={p.x} y1={p.gy + 2} x2={p.hx} y2={p.hy} stroke="transparent" strokeWidth={Math.max(8, 12 * p.s)} strokeLinecap="round" />
+                <circle cx={p.hx} cy={p.hy} r={p.rr} fill="transparent" />
               </g>
             );
           })}
         </g>
 
-        {focused && kbd.current && items[cur0] && (
+        {active != null && items[active] && (
+          <Lift key={`${active}-${W}-${count}-${sort}`} href={`#${ids(active)}`} x={pts[active].x} y={pts[active].gy} lean={pts[active].lean} from={pts[active].s} to={liftTo(pts[active])} reduced={reduced} />
+        )}
+
+        {ring && (
           <g pointerEvents="none">
-            <rect x={cellX(cur0) - cellW / 2 + 1} y={soilY(Math.floor(cur0 / cols)) - g.stemMax - g.R} width={cellW - 2} height={g.stemMax + g.R + (labelsOn ? 18 : 6)} rx="8" fill="none" stroke="#0b0b0b" strokeWidth="5" />
-            <rect x={cellX(cur0) - cellW / 2 + 1} y={soilY(Math.floor(cur0 / cols)) - g.stemMax - g.R} width={cellW - 2} height={g.stemMax + g.R + (labelsOn ? 18 : 6)} rx="8" fill="none" stroke="#fff" strokeWidth="2.5" />
+            <circle cx={ring.x} cy={ring.y} r={ring.r} fill="none" stroke="#0b0b0b" strokeWidth="5" />
+            <circle cx={ring.x} cy={ring.y} r={ring.r} fill="none" stroke="#fff" strokeWidth="2.5" />
           </g>
         )}
       </svg>
@@ -522,7 +741,8 @@ function Legend({ data }) {
         ))}
       </ul>
       <p>Petal color is the time of day this song leans toward, compared with your usual listening. Lilac means no lean.</p>
-      <p>Hover, focus or tap a flower to lift it and see the details. Click, press Enter or tap twice to open the song. Keyboard: arrows move between flowers.</p>
+      <p>By first heard, the garden reads left to right as time: the songs you met first are on the left, the newest on the right. By streams, the most played are at the front and center. Back rows are smaller only for depth.</p>
+      <p>Hover, focus or tap a flower to lift it and see the details. Click, press Enter or tap twice to open the song. Keyboard: left and right arrows walk across the garden, up and down move between rows.</p>
     </div>
   );
 }
