@@ -1,11 +1,11 @@
 import * as f from '../../lib/format.js';
-import { CalendarHeatmap, HBarList, MonthlyChart, SeqLegend } from '../charts.jsx';
+import { DailyCalendars, HBarList, MonthlyChart } from '../charts.jsx';
 import { PODCAST } from '../theme.js';
 import TopTable from '../TopTable.jsx';
 import { Card, Section, StatTile } from '../ui.jsx';
-import { yearsIn } from './shared.js';
+import { dataRange, yearsIn } from './shared.js';
 
-export default function Podcasts({ s, onPick }) {
+export default function Podcasts({ s, index, onPick }) {
   const p = s.podcasts;
   return (
     <>
@@ -21,12 +21,9 @@ export default function Podcasts({ s, onPick }) {
         <Card>
           <MonthlyChart rows={s.habits.byMonth} mode="both" />
         </Card>
-        {yearsIn(s).map((y, i) => (
-          <Card key={y} title={`Every day of ${y}`} subtitle="Podcast minutes per day" className={`mt-3 ${i > 0 ? 'defer-render' : ''}`}>
-            <CalendarHeatmap year={y} calendar={s.habits.calendar} mode="podcasts" />
-            <SeqLegend />
-          </Card>
-        ))}
+        <Card title={s.year ? `Every day of ${s.year}` : 'Every day since you joined'} subtitle="Podcast minutes each day. Hover a day for its total." className="mt-3">
+          <DailyCalendars calendar={s.habits.calendar} years={yearsIn(s)} mode="podcasts" range={dataRange(index)} />
+        </Card>
       </Section>
       <Section id="top-shows" title="Top shows">
         <TopTable top={s.top} shows={p.topShows} mode="podcasts" onPick={onPick} />

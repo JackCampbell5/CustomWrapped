@@ -113,27 +113,73 @@ export function SeqLegend({ less = 'Less', more = 'More' }) {
   );
 }
 
-/** GitHub-style calendar of daily minutes for one year. calendar: { 'YYYY-MM-DD': [music, podcast] } */
-export function CalendarHeatmap({ year, calendar, mode = 'music' }) {
-  const tip = useTip();
-  const pick = (d) => {
-    const c = calendar[d];
-    if (!c) return 0;
-    return mode === 'music' ? c[0] : mode === 'podcasts' ? c[1] : c[0] + c[1];
+/** Busiest-day outline: a hue the blue ramp never uses, so it stands out on light and dark cells alike. */
+const HIGHLIGHT = T.series[1];
+
+const dayValue = (calendar, d, mode) => {
+  const c = calendar[d];
+  if (!c) return 0;
+  return mode === 'music' ? c[0] : mode === 'podcasts' ? c[1] : c[0] + c[1];
+};
+const daysOf = (year) => {
+  const out = [];
+  for (let t = Date.UTC(year, 0, 1); new Date(t).getUTCFullYear() === year; t += 86_400_000) out.push(new Date(t).toISOString().slice(0, 10));
+  return out;
+};
+const fullDate = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const shortDate = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+/** Round a minutes threshold to a number people read easily (5, 10, 15, 30...). */
+function niceMinutes(v) {
+  if (v < 10) return Math.max(1, Math.round(v));
+  if (v < 60) return Math.round(v / 5) * 5;
+  if (v < 180) return Math.round(v / 15) * 15;
+  return Math.round(v / 30) * 30;
+}
+
+/**
+ * One sequential scale for a set of days, so every calendar drawn with it compares honestly.
+ * Steps are quantiles of the non-zero days, rounded to friendly numbers, with a legend in minutes.
+ */
+export function calendarScale(values) {
+  const nz = values.filter((v) => v > 0).sort((a, b) => a - b);
+  const q = (p) => nz[Math.min(nz.length - 1, Math.floor(p * nz.length))] ?? 0;
+  const cuts = [...new Set([0.2, 0.4, 0.6, 0.8].map((p) => niceMinutes(q(p))))].filter((c) => c > 0);
+  // cuts.length + 1 steps, taken from the top (brightest) end of the ramp.
+  const steps = T.seq.slice(T.seq.length - cuts.length - 1);
+  const color = (v) => {
+    if (!v) return T.empty;
+    let i = 0;
+    while (i < cuts.length && v > cuts[i]) i++;
+    return steps[i];
   };
-  const start = new Date(Date.UTC(year, 0, 1));
-  const days = [];
-  for (let t = start.getTime(); new Date(t).getUTCFullYear() === year; t += 86_400_000) days.push(new Date(t).toISOString().slice(0, 10));
-  const offset = start.getUTCDay();
+  const legend = [
+    { color: T.empty, label: 'None' },
+    ...steps.map((c, i) => ({ color: c, label: i === 0 ? `Up to ${cuts[0] ?? 0}` : i === cuts.length ? `${cuts[i - 1]}+ min` : `${cuts[i - 1]}–${cuts[i]}` })),
+  ];
+  return { color, legend };
+}
+
+/**
+ * GitHub-style calendar of daily minutes for one year. calendar: { 'YYYY-MM-DD': [music, podcast] }
+ * color: a shared scale (calendarScale) so several years compare; highlight: a date to outline;
+ * range: { first, last }: days outside it (before you joined, or not here yet) are drawn hollow.
+ */
+export function CalendarHeatmap({ year, calendar, mode = 'music', color: shared, highlight, range }) {
+  const tip = useTip();
+  const pick = (d) => dayValue(calendar, d, mode);
+  const days = daysOf(year);
+  const offset = new Date(Date.UTC(year, 0, 1)).getUTCDay();
   const values = days.map(pick);
-  const color = seqScale(values);
+  const color = shared ?? seqScale(values);
+  const outside = (d) => range && (d < range.first || d > range.last);
   const weeks = Math.ceil((days.length + offset) / 7);
   const cell = 11;
   const gap = 2;
   const monthStarts = days.map((d, i) => [d, i]).filter(([d]) => d.endsWith('-01'));
   return (
     <div className="overflow-x-auto">
-      <svg viewBox={`0 0 ${30 + weeks * (cell + gap)} ${18 + 7 * (cell + gap)}`} className="w-full min-w-[640px]" role="img" aria-label={`Daily ${mode} minutes in ${year}`}>
+      <svg viewBox={`0 0 ${30 + weeks * (cell + gap)} ${18 + 7 * (cell + gap)}`} className="w-full min-w-[640px] max-w-[52rem]" role="img" aria-label={`Daily ${mode} minutes in ${year}`}>
         {monthStarts.map(([d, i]) => (
           <text key={d} x={30 + Math.floor((i + offset) / 7) * (cell + gap)} y={10} fontSize="9" fill={T.text2}>
             {monthName(d.slice(0, 7), 'short')}
@@ -147,17 +193,22 @@ export function CalendarHeatmap({ year, calendar, mode = 'music' }) {
         {days.map((d, i) => {
           const pos = i + offset;
           const v = values[i];
+          const x = 30 + Math.floor(pos / 7) * (cell + gap);
+          const y = 18 + (pos % 7) * (cell + gap);
+          if (outside(d)) return <rect key={d} x={x + 0.5} y={y + 0.5} width={cell - 1} height={cell - 1} rx="2.5" fill="none" stroke={T.grid} strokeWidth="1" />;
           return (
             <rect
               key={d}
-              x={30 + Math.floor(pos / 7) * (cell + gap)}
-              y={18 + (pos % 7) * (cell + gap)}
+              x={x}
+              y={y}
               width={cell}
               height={cell}
               rx="2.5"
               fill={color(v)}
+              stroke={d === highlight ? HIGHLIGHT : undefined}
+              strokeWidth={d === highlight ? 2 : undefined}
               className="outline-none hover:brightness-125"
-              {...tip(`${int(v)} min`, new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }))}
+              {...tip(`${int(v)} min`, `${fullDate(d)}${d === highlight ? ' · busiest day' : ''}`)}
             />
           );
         })}
@@ -335,6 +386,76 @@ export function ArcHeatmap({ arcs, years }) {
         </table>
       </div>
       <SeqLegend less="Barely" more="Their peak year" />
+    </>
+  );
+}
+
+/**
+ * Every day, one calendar per year (newest first) on one shared scale, each with a summary line:
+ * total minutes, days you listened, and the busiest day (outlined on the calendar).
+ * @param {{ calendar: Record<string, [number, number]>, years: number[], mode?: 'music'|'podcasts', range: { first: string, last: string } }} p
+ */
+export function DailyCalendars({ calendar, years, mode = 'music', range }) {
+  const perYear = years.map((year) => {
+    const days = daysOf(year);
+    const values = days.map((d) => dayValue(calendar, d, mode));
+    let best = -1;
+    values.forEach((v, i) => {
+      if (v > 0 && (best < 0 || v > values[best])) best = i;
+    });
+    return {
+      year,
+      values,
+      total: values.reduce((a, b) => a + b, 0),
+      active: values.filter((v) => v > 0).length,
+      busiest: best >= 0 ? { date: days[best], minutes: values[best] } : null,
+    };
+  });
+  const scale = calendarScale(perYear.flatMap((y) => y.values));
+  const unit = mode === 'podcasts' ? 'podcast' : 'music';
+  const single = years.length === 1;
+  // Only explain hollow days when some are shown (the year you joined, or the current year).
+  const hasOutside = Boolean(range) && years.some((y) => `${y}-01-01` < range.first || `${y}-12-31` > range.last);
+  return (
+    <>
+      <div aria-hidden="true" className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#9c9c9c]">
+        <span className="font-semibold text-[#efefef]">Minutes a day</span>
+        {scale.legend.map((l) => (
+          <span key={l.label} className="flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded-[3px]" style={{ background: l.color }} />
+            {l.label}
+          </span>
+        ))}
+        <span className="flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded-[3px] border-2" style={{ borderColor: HIGHLIGHT }} />
+          Busiest day
+        </span>
+        {hasOutside && (
+          <span className="flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded-[3px] border border-[#303030]" />
+            Before you joined or after your export
+          </span>
+        )}
+      </div>
+      <ol className="flex flex-col gap-6">
+        {[...perYear].reverse().map((y, i) => (
+          <li key={y.year} className={i > 0 ? 'defer-render' : ''}>
+            <div className="mb-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              {!single && <h4 className="font-display text-xl font-extrabold tabular-nums">{y.year}</h4>}
+              <p className="text-sm text-[#9c9c9c]">
+                {int(y.total)} {unit} min · {int(y.active)} days listened
+                {y.busiest ? ` · busiest ${shortDate(y.busiest.date)} (${int(y.busiest.minutes)} min)` : ''}
+              </p>
+            </div>
+            <CalendarHeatmap year={y.year} calendar={calendar} mode={mode} color={scale.color} highlight={y.busiest?.date} range={range} />
+          </li>
+        ))}
+      </ol>
+      <TableView
+        caption={`Daily ${unit} minutes by year`}
+        columns={['Year', 'Minutes', 'Days listened', 'Busiest day', 'Minutes that day']}
+        rows={[...perYear].reverse().map((y) => [y.year, int(y.total), int(y.active), y.busiest ? shortDate(y.busiest.date) : '-', y.busiest ? int(y.busiest.minutes) : '-'])}
+      />
     </>
   );
 }

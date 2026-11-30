@@ -1,10 +1,10 @@
 import * as f from '../../lib/format.js';
 import { PERSONAS } from '../../story/slides.jsx';
-import { CalendarHeatmap, HBarList, HourHeatmap, MonthlyChart, SeqLegend } from '../charts.jsx';
+import { DailyCalendars, HBarList, HourHeatmap, MonthlyChart } from '../charts.jsx';
 import { Card, Section, StatTile } from '../ui.jsx';
-import { centerClock, yearsIn } from './shared.js';
+import { centerClock, dataRange, yearsIn } from './shared.js';
 
-export default function Habits({ s }) {
+export default function Habits({ s, index }) {
   const h = s.habits;
   return (
     <>
@@ -12,14 +12,9 @@ export default function Habits({ s }) {
         <Card>
           <MonthlyChart rows={h.byMonth} mode="both" />
         </Card>
-        <div className="mt-3 flex flex-col gap-3">
-          {yearsIn(s).map((y, i) => (
-            <Card key={y} title={`Every day of ${y}`} subtitle="Music minutes per day" className={i > 0 ? 'defer-render' : ''}>
-              <CalendarHeatmap year={y} calendar={h.calendar} mode="music" />
-              <SeqLegend />
-            </Card>
-          ))}
-        </div>
+        <Card title={s.year ? `Every day of ${s.year}` : 'Every day since you joined'} subtitle={s.year ? 'Music minutes each day. Hover a day for its total.' : 'Music minutes each day, newest year first, all on one scale so years compare. Hover a day for its total.'} className="mt-3">
+          <DailyCalendars calendar={h.calendar} years={yearsIn(s)} mode="music" range={dataRange(index)} />
+        </Card>
       </Section>
 
       <Section id="habits" title="Habits">

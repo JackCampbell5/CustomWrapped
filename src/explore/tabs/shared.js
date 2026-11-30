@@ -6,6 +6,12 @@ export function yearsIn(s) {
   return [...new Set(Object.keys(s.habits.calendar).map((d) => +d.slice(0, 4)))].sort();
 }
 
+/** First and last day across all your data (days outside it are drawn hollow on calendars). */
+export function dataRange(index) {
+  const all = index.scopes.find((x) => x.id === 'all')?.coverage;
+  return all ? { first: all.first, last: all.last } : undefined;
+}
+
 /** persona.centerHour (0-24+, may pass midnight) -> "1:30 AM". */
 export function centerClock(h) {
   if (h == null) return '-';
