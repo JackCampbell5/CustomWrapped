@@ -2,6 +2,7 @@ import * as f from '../../lib/format.js';
 import { PERSONAS } from '../../story/slides.jsx';
 import { DailyCalendars, HBarList, HourHeatmap, MonthlyChart } from '../charts.jsx';
 import { Card, Section, StatTile } from '../ui.jsx';
+import { VizBoundary } from '../viz/VizFrame.jsx';
 import { ClockPanel } from '../viz/ListeningClock.jsx';
 import { VinylPanel } from '../viz/VinylRecord.jsx';
 import { centerClock, dataRange, yearsIn } from './shared.js';
@@ -16,13 +17,13 @@ export default function Habits({ s, index, onPick }) {
         subtitle={s.scope === 'all' ? 'One record per year. Pull one out to see every day of it.' : `Every day of ${s.year} as one record, rim to label.`}
       >
         <Card>
-          <VinylPanel scopeId={s.scope} onPick={onPick} />
+          <VizBoundary><VinylPanel scopeId={s.scope} onPick={onPick} /></VizBoundary>
         </Card>
       </Section>
 
       <Section id="time" title="Listening over time" subtitle="Minutes per month, music and podcasts.">
         <Card className="mb-3">
-          <ClockPanel scopeId={s.scope} onPick={onPick} />
+          <VizBoundary><ClockPanel scopeId={s.scope} onPick={onPick} /></VizBoundary>
         </Card>
         <Card>
           <MonthlyChart rows={h.byMonth} mode="both" />

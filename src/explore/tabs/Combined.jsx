@@ -3,6 +3,7 @@
 import Compare from '../Compare.jsx';
 import { hasPlaces } from '../tabs.js';
 import { Card, Section } from '../ui.jsx';
+import { VizBoundary } from '../viz/VizFrame.jsx';
 import { RiverPanel } from '../viz/ArtistRiver.jsx';
 import DeepCuts from './DeepCuts.jsx';
 import Habits from './Habits.jsx';
@@ -48,7 +49,7 @@ export function OverTheYears({ s, index, onPick }) {
     <>
       <Section id="river" title="Artist river" subtitle={s.scope === 'all' ? 'Who you listened to, across all your years.' : `Who you listened to, week by week in ${s.year}.`}>
         <Card>
-          <RiverPanel scopeId={s.scope} onPick={onPick} />
+          <VizBoundary><RiverPanel scopeId={s.scope} onPick={onPick} /></VizBoundary>
         </Card>
       </Section>
       {s.scope === 'all' && index.hasHistory && <History />}

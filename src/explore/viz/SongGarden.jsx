@@ -25,6 +25,7 @@ const BAND_TEXT = {
   day: { label: 'Day', range: '10am–5pm', phrase: 'usually in the daytime' },
   dusk: { label: 'Dusk', range: '5pm–10pm', phrase: 'usually in the evening' },
   night: { label: 'Night', range: '10pm–5am', phrase: 'usually at night' },
+  any: { label: 'Any time', range: 'no lean', phrase: 'any time of day' },
 };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const bandWhen = (fl) => (fl.band === 'any' ? 'any time of day' : `leans ${fl.band}: +${fl.lean} pts vs your usual`);
