@@ -3,6 +3,7 @@ data/raw/
 data/cache/
 src/generated/
 public/data/
+data/devices.local.json
 *.zip
 **/StreamingHistory*.json
 **/Streaming_History*.json

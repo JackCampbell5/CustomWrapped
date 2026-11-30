@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadRaw } from './lib/load.js';
 import { preparePlays, buildOutputs, attachEnrichment } from './lib/pipeline.js';
+import { addModels } from './lib/normalize.js';
 import { collectTargets, resolveTargets, buildMeta } from './lib/enrich.js';
 import { openCache } from './lib/spotify/cache.js';
 import { createAuth } from './lib/spotify/auth.js';
@@ -27,6 +28,15 @@ const log = (s) => console.log(s);
 
 async function main() {
   const t0 = Date.now();
+  // Your own device model names stay local (gitignored): { "SM-XXXXX": "Galaxy ..." }
+  const devicesFile = path.join(root, 'data/devices.local.json');
+  if (fs.existsSync(devicesFile)) {
+    try {
+      addModels(JSON.parse(fs.readFileSync(devicesFile, 'utf8')));
+    } catch (e) {
+      console.warn(`  ! data/devices.local.json: ${e.message}`);
+    }
+  }
   log(`Reading ${path.relative(root, rawDir) || '.'}`);
   const raw = loadRaw(rawDir);
   for (const e of raw.errors) console.warn(`  ! ${e}`);

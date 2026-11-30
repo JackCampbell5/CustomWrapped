@@ -42,6 +42,10 @@ const MODELS = {
   'SM-G991U': 'Galaxy S21',
   KFMAWI: 'Fire HD 10 tablet',
 };
+/** Add or override model names (the build reads data/devices.local.json, gitignored, into this). */
+export function addModels(extra) {
+  for (const [code, name] of Object.entries(extra ?? {})) if (typeof name === 'string') MODELS[code] = name;
+}
 const title = (s) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
 /**
