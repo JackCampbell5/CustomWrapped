@@ -4,12 +4,13 @@ import * as f from '../lib/format.js';
 import { Big, CountUp, fitSize, Footnote, Kicker, M, Pill, RankList, Stagger, Sub, Title } from './primitives.jsx';
 import { Heatmap, MonthBars, ShareBars } from './charts.jsx';
 import { PALETTES } from './palettes.js';
+import { addFallSlides } from './slidesFall.jsx';
 import { addDeviceSlide, addHistorySlides, addListeningSlides, addMilestoneSlide, addTripSlides } from './slidesMore.jsx';
 
 /** A story longer than this drops its lightest slides (see DROP_ORDER). */
 export const MAX_SLIDES = 36;
 /** Dropped first to last when over MAX_SLIDES. The intro, the #1s and the summary are never dropped. */
-const DROP_ORDER = ['fun', 'variety', 'one-hit', 'night-morning', 'inferences', 'library', 'binged', 'loyal', 'albums', 'decades', 'busiest-day', 'on-repeat'];
+const DROP_ORDER = ['fun', 'variety', 'one-hit', 'night-morning', 'inferences', 'library', 'binged', 'loyal', 'albums', 'decades', 'busiest-day', 'on-repeat', 'fall-daylists', 'fall-buttons', 'fall-outputs'];
 
 export const PERSONAS = {
   morning: { name: 'The Early Riser', blurb: 'Your soundtrack starts before most people find their coffee.' },
@@ -36,8 +37,9 @@ function seeded(list, n, seed) {
  * @param {any} index  index.json
  * @param {{ onReplay: () => void, onExplore: () => void }} actions
  * @param {any} [history]  history.json (milestones for every story; eras, comebacks... for All time)
+ * @param {any} [tech]  techlog.json (optional "This fall" slides for the year the technical logs cover)
  */
-export function buildSlides(s, index, actions, history) {
+export function buildSlides(s, index, actions, history, tech) {
   const slides = [];
   const add = (id, label, C, when = true) => when && slides.push({ id, label, C });
   const isAll = s.scope === 'all';
@@ -930,6 +932,7 @@ export function buildSlides(s, index, actions, history) {
 
   if (isAll) addHistorySlides(add, s, history, 'holidays');
   addMilestoneSlide(add, s, history);
+  addFallSlides(add, s, tech);
 
   // 31. Summary card
   add('summary', 'Summary', () => <Summary s={s} actions={actions} persona={persona} />);

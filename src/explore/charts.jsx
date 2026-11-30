@@ -1,5 +1,5 @@
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { compact, DAYS, hourLabel, int, monthName, monthYear } from '../lib/format.js';
+import { compact, dateShort, dateShortYear, DAYS, hourLabel, int, monthName, monthYear } from '../lib/format.js';
 import { MUSIC, PODCAST, seqScale, T } from './theme.js';
 import { axisProps, ChartTip, TableView, useTip } from './ui.jsx';
 
@@ -234,8 +234,9 @@ export function HistoryChart({ rows, color = MUSIC }) {
   );
 }
 
-/** "2024" stays as is; "2024-06" becomes "Jun" (or "Jun 2024" when `long`). */
-export const periodLabel = (p, long = false) => (p.length === 4 ? p : long ? monthYear(p) : monthName(p, 'short'));
+/** "2024" stays as is; "2024-06" becomes "Jun" (or "Jun 2024" when `long`); a week "2024-06-03" becomes "Jun 3" (or "Week of Jun 3, 2024"). */
+export const periodLabel = (p, long = false) =>
+  p.length === 4 ? p : p.length === 10 ? (long ? `Week of ${dateShortYear(p)}` : dateShort(p)) : long ? monthYear(p) : monthName(p, 'short');
 
 /**
  * Bars per period (year or month). One series: no legend, the card title names it.

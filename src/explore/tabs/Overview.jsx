@@ -8,6 +8,7 @@ import * as f from '../../lib/format.js';
 import { hrefFor } from '../../lib/route.js';
 import { PERSONAS } from '../../story/slides.jsx';
 import { MonthlyChart } from '../charts.jsx';
+import { fallFor, scenesFor } from '../tabs.js';
 import { Card } from '../ui.jsx';
 import { centerClock } from './shared.js';
 
@@ -120,11 +121,14 @@ function AllTimeHero({ s, hist, yearsCount }) {
 
 const signedPct = (n) => (n == null ? '–' : `${n > 0 ? '+' : n < 0 ? '−' : '±'}${f.int(Math.abs(n))}%`);
 
-export default function Overview({ s, index, go }) {
+export default function Overview({ s, index, tech, go }) {
   const t = s.totals;
   const h = s.habits;
   const q = s.quirks;
   const L = s.listening;
+  // Extra pages from the technical logs, shown in the same scopes as their menu entries.
+  const fall = fallFor(s, tech);
+  const scenes = scenesFor(s, tech);
   const P = s.places;
   const trip = P?.trips.at(-1);
   const mainDevice = L?.devices.eras.toSorted((a, b) => b.hours - a.hours)[0];
@@ -270,6 +274,34 @@ export default function Overview({ s, index, go }) {
               <Fact value={e.decades.avgReleaseYear} label="average release year" />
               <Fact value={topDecade.decade} label={`${topDecade.pct}% of listening`} />
             </div>
+          </Doorway>
+        )}
+
+        {fall && (
+          <Doorway title={`Fall ${fall.year}`} to="fall" go={go}>
+            <div className="grid grid-cols-2 gap-4">
+              {fall.outputs?.items[0] && <Fact value={fall.outputs.items[0].label} label="listened through most" />}
+              {fall.volume && <Fact value={`${fall.volume.avg}%`} label="average volume" />}
+            </div>
+            {fall.daylists?.terms[0] && (
+              <p className="mt-4 text-sm text-pretty text-[#9c9c9c]">
+                {f.int(fall.daylists.count)} daylists, mostly <span className="text-[#efefef]">“{fall.daylists.terms[0].term}”</span>.
+              </p>
+            )}
+          </Doorway>
+        )}
+
+        {scenes && (
+          <Doorway title="Behind the scenes" to="scenes" go={go}>
+            <div className="grid grid-cols-2 gap-4">
+              {scenes.data && <Fact value={`${f.int(scenes.data.streamedGB)} GB`} label="streamed" />}
+              {scenes.notifications && <Fact value={f.int(scenes.notifications.received)} label={`notifications, ${f.int(scenes.notifications.tapped)} tapped`} />}
+            </div>
+            {scenes.algorithms?.[0] && (
+              <p className="mt-4 text-sm text-pretty text-[#9c9c9c]">
+                You played <span className="text-[#efefef]">{scenes.algorithms[0].playedPct}%</span> of what {scenes.algorithms[0].label} served you.
+              </p>
+            )}
           </Doorway>
         )}
 

@@ -9,15 +9,21 @@ import { Drawer, Icon, NavList } from './Nav.jsx';
 import Search from './Search.jsx';
 import { ALIASES, visibleTabs } from './tabs.js';
 import Account from './tabs/Account.jsx';
+import BehindTheScenes from './tabs/BehindTheScenes.jsx';
 import { HabitsAndQuirks, HowAndWhere, OverTheYears, TopMusic } from './tabs/Combined.jsx';
 import Overview from './tabs/Overview.jsx';
 import Podcasts from './tabs/Podcasts.jsx';
+import ThisFall from './tabs/ThisFall.jsx';
 import { Section, Segmented, TipLayer } from './ui.jsx';
 
-const PAGES = { overview: Overview, history: OverTheYears, top: TopMusic, habits: HabitsAndQuirks, listening: HowAndWhere, podcasts: Podcasts, account: Account };
+const PAGES = { overview: Overview, history: OverTheYears, top: TopMusic, habits: HabitsAndQuirks, listening: HowAndWhere, podcasts: Podcasts, account: Account, fall: ThisFall, scenes: BehindTheScenes };
 
 export default function Explore({ index, scopeId, tab: tabParam }) {
-  const { data: s } = useJson(`stats-${scopeId}`);
+  const stats = useJson(`stats-${scopeId}`);
+  // Optional extra pages from the technical logs (null when techlog.json wasn't built).
+  // The page isn't ready until both load, so a link to one of those pages never flashes Overview.
+  const tech = useJson('techlog');
+  const s = tech.loading ? null : stats.data;
   const [picked, setPicked] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuBtn = useRef(null);
@@ -30,7 +36,7 @@ export default function Explore({ index, scopeId, tab: tabParam }) {
   }, []);
   const yearSelectId = useId();
 
-  const tabs = s ? visibleTabs(s, index) : [];
+  const tabs = s ? visibleTabs(s, index, tech.data) : [];
   const [wanted, section] = ALIASES[tabParam] ?? [tabParam];
   const tab = tabs.find((t) => t.id === wanted)?.id ?? 'overview';
   const go = (id) => navigate('explore', scopeId, id === 'overview' ? undefined : id);
@@ -248,7 +254,7 @@ export default function Explore({ index, scopeId, tab: tabParam }) {
               <p className={`-mb-8 text-sm ${s.coverage?.partial && !s.coverage?.joined ? 'text-[#d28e05]' : 'text-[#9c9c9c]'}`}>
                 {f.coverageNote(s.coverage, s.scope)} · times in {index.timeZone.replace('_', ' ')}
               </p>
-              {Page && <Page s={s} index={index} onPick={pick} go={go} />}
+              {Page && <Page s={s} index={index} tech={tech.data} onPick={pick} go={go} />}
               {/* Search stays mounted so its query and selection survive page changes. */}
               <div hidden={tab !== 'search'}>
                 <Section id="lookup" title="Look anything up" subtitle="Your personal history with any artist, song or podcast.">

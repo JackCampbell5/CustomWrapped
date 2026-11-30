@@ -13,7 +13,9 @@ export default function StoryPlayer({ index, scopeId, onExit, onExplore }) {
   // history.json feeds milestones (every story) and the All-time history slides; wait for it so
   // the deck doesn't change length mid-story.
   const hist = useJson(index.hasHistory ? 'history' : null);
-  const ready = Boolean(stats) && !hist.loading;
+  // techlog.json is optional (its "This fall" slides); wait for it too so the deck doesn't grow mid-story.
+  const tech = useJson('techlog');
+  const ready = Boolean(stats) && !hist.loading && !tech.loading;
   const [settings] = useSettings();
   const durationMs = settings.slideSeconds * 1000;
   const reduce = useReducedMotion();
@@ -36,7 +38,7 @@ export default function StoryPlayer({ index, scopeId, onExit, onExplore }) {
     }),
     [onExplore],
   );
-  const slides = useMemo(() => (ready ? buildSlides(stats, index, actions, hist.data) : []), [ready, stats, index, actions, hist.data]);
+  const slides = useMemo(() => (ready ? buildSlides(stats, index, actions, hist.data, tech.data) : []), [ready, stats, index, actions, hist.data, tech.data]);
   const n = slides.length;
   const last = i >= n - 1;
 

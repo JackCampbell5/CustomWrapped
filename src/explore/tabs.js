@@ -1,4 +1,5 @@
 // The Explore pages, in menu order. `show` hides a page when its data isn't there for the current scope.
+// `tech` is techlog.json (optional: only built when the technical logs exist, see scripts/build-techlog.js).
 // Each page's component lives in src/explore/tabs/; several pages combine two sections.
 // `blurb` is the short line under each name in the menu: what's on the page (may depend on the scope).
 export const TABS = [
@@ -13,8 +14,22 @@ export const TABS = [
   { id: 'top', label: 'Top music', icon: 'top', blurb: 'Top 50 artists, songs, albums; decades', show: () => true },
   { id: 'habits', label: 'Habits & quirks', icon: 'habits', blurb: 'Calendar, time of day, streaks, obsessions, soundtrack', show: () => true },
   { id: 'listening', label: 'How & where', icon: 'listening', blurb: (s) => `Who picks, skips, shuffle, devices${hasPlaces(s) ? ', trips' : ''}`, show: (s) => Boolean(s.listening) },
+  {
+    id: 'fall',
+    label: 'This fall',
+    icon: 'fall',
+    blurb: 'Headphones, buttons, volume, daylists, the DJ',
+    show: (s, index, tech) => Boolean(fallFor(s, tech)),
+  },
   { id: 'podcasts', label: 'Podcasts', icon: 'podcasts', blurb: 'Top shows and episodes, binges', show: (s) => Boolean(s.podcasts) },
   { id: 'search', label: 'Search', icon: 'search', blurb: 'Any artist, song or show’s history', show: () => true },
+  {
+    id: 'scenes',
+    label: 'Behind the scenes',
+    icon: 'scenes',
+    blurb: 'Data used, Spotify’s picks graded, shuffle, time zones',
+    show: (s, index, tech) => Boolean(scenesFor(s, tech)),
+  },
   { id: 'account', label: 'Your account', icon: 'account', blurb: 'Library, playlists, searches, ad labels', show: () => true },
 ];
 
@@ -26,7 +41,12 @@ export const ALIASES = {
   compare: ['history', 'compare'],
 };
 
+/** "This fall" data, only in the year the technical logs cover. */
+export const fallFor = (s, tech) => (tech?.fall && s.year === tech.fall.year ? tech.fall : null);
+/** "Behind the scenes" data: in that year and in All time. */
+export const scenesFor = (s, tech) => (tech?.scenes && (s.scope === 'all' || s.year === tech.year) ? tech.scenes : null);
+
 /** Whether the Places section has anything to show (another country, or a trip). */
 export const hasPlaces = (s) => Boolean(s.places && (s.places.countries.length > 1 || s.places.trips.length));
 
-export const visibleTabs = (s, index) => TABS.filter((t) => t.show(s, index)).map((t) => ({ ...t, blurb: typeof t.blurb === 'function' ? t.blurb(s) : t.blurb }));
+export const visibleTabs = (s, index, tech) => TABS.filter((t) => t.show(s, index, tech)).map((t) => ({ ...t, blurb: typeof t.blurb === 'function' ? t.blurb(s) : t.blurb }));
