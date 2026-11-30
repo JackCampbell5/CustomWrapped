@@ -74,9 +74,9 @@ export default function Overview({ s, index, go }) {
       {/* hero */}
       <section aria-labelledby="hero-h" className="grid gap-3 lg:grid-cols-[1.4fr_1fr]">
         <Card>
-          <p id="hero-h" className="text-sm font-semibold uppercase tracking-wider text-[#9c9c9c]">
+          <h2 id="hero-h" tabIndex={-1} className="text-sm font-semibold uppercase tracking-wider text-[#9c9c9c] focus:outline-none">
             {isAll ? `Your whole history · ${f.coverageNote(s.coverage, 'all')}` : `${s.year} in sound`}
-          </p>
+          </h2>
           <p className="mt-2 font-display text-6xl font-extrabold tracking-tight tabular-nums sm:text-7xl">{f.int(t.minutes)}</p>
           <p className="text-lg text-[#9c9c9c]">minutes of music · about {f.one(t.days)} days</p>
           <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -88,7 +88,7 @@ export default function Overview({ s, index, go }) {
         </Card>
         {s.topArtist && (
           <Card className="flex flex-col items-center justify-center text-center">
-            <Art kind="artists" item={s.topArtist} round className="h-32 w-32" />
+            <Art kind="artists" item={s.topArtist} round priority className="h-32 w-32" />
             <p className="mt-4 text-sm text-[#9c9c9c]">#1 artist</p>
             <p className="text-3xl font-bold">{s.topArtist.name}</p>
             <p className="mt-1 text-sm text-[#9c9c9c]">

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useId, useState } from 'react';
 import { T } from './theme.js';
 
 export function Section({ id, title, subtitle, children, action }) {
@@ -6,7 +6,7 @@ export function Section({ id, title, subtitle, children, action }) {
     <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-28">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id={`${id}-h`} className="text-2xl font-bold tracking-tight text-[#efefef]">
+          <h2 id={`${id}-h`} tabIndex={-1} className="text-2xl font-bold tracking-tight text-balance text-[#efefef] focus:outline-none">
             {title}
           </h2>
           {subtitle && <p className="mt-1 text-sm text-[#9c9c9c]">{subtitle}</p>}
@@ -21,8 +21,8 @@ export function Section({ id, title, subtitle, children, action }) {
 export function Card({ title, subtitle, children, className = '' }) {
   return (
     <div className={`rounded-2xl border border-white/10 bg-[#191919] p-5 ${className}`}>
-      {title && <h3 className="text-base font-semibold text-[#efefef]">{title}</h3>}
-      {subtitle && <p className="mt-0.5 text-sm text-[#9c9c9c]">{subtitle}</p>}
+      {title && <h3 className="text-base font-semibold text-balance text-[#efefef]">{title}</h3>}
+      {subtitle && <p className="mt-0.5 text-sm text-pretty text-[#9c9c9c]">{subtitle}</p>}
       <div className={title || subtitle ? 'mt-4' : ''}>{children}</div>
     </div>
   );
@@ -39,21 +39,22 @@ export function StatTile({ label, value, note }) {
   );
 }
 
+/** One-of-many picker built on native radios (arrow keys, grouping and counts come for free). */
 export function Segmented({ label, options, value, onChange }) {
+  const name = useId();
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full border border-white/10 bg-[#191919] p-1">
+    <fieldset className="inline-flex flex-wrap rounded-3xl border border-white/10 bg-[#191919] p-1">
+      <legend className="sr-only">{label}</legend>
       {options.map(([v, text]) => (
-        <button
+        <label
           key={v}
-          role="radio"
-          aria-checked={value === v}
-          onClick={() => onChange(v)}
-          className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${value === v ? 'bg-[#efefef] text-black' : 'text-[#9c9c9c] hover:text-[#efefef]'}`}
+          className={`cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-white ${value === v ? 'bg-[#efefef] text-black' : 'text-[#9c9c9c] hover:text-[#efefef]'}`}
         >
+          <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} className="sr-only" />
           {text}
-        </button>
+        </label>
       ))}
-    </div>
+    </fieldset>
   );
 }
 

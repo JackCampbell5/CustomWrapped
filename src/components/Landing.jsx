@@ -42,21 +42,20 @@ export default function Landing({ index }) {
           <h2 id="pick" className="mb-3 text-sm font-semibold text-white/70">
             Pick a year
           </h2>
-          <div role="radiogroup" aria-labelledby="pick" className="flex flex-wrap gap-2">
+          {/* Native radios: arrow keys move between years, and the group is announced with a count. */}
+          <fieldset aria-labelledby="pick" className="flex flex-wrap gap-2">
             {index.scopes.map((s) => (
-              <button
+              <label
                 key={s.id}
-                role="radio"
-                aria-checked={scope === s.id}
-                onClick={() => setScope(s.id)}
-                className={`rounded-full px-5 py-2.5 text-lg font-bold transition ${
+                className={`cursor-pointer rounded-full px-5 py-2.5 text-lg font-bold transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-white ${
                   scope === s.id ? 'bg-white text-black' : 'bg-white/10 text-white hover:bg-white/20'
                 }`}
               >
+                <input type="radio" name="scope" value={s.id} checked={scope === s.id} onChange={() => setScope(s.id)} className="sr-only" />
                 {scopeLabel(s.id)}
-              </button>
+              </label>
             ))}
-          </div>
+          </fieldset>
           {sel && (
             <p className="mt-4 text-white/80">
               <span className="font-semibold text-white">{int(sel.minutes)} minutes</span> · {int(sel.streams)} streams

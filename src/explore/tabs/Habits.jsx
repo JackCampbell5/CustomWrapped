@@ -13,8 +13,8 @@ export default function Habits({ s }) {
           <MonthlyChart rows={h.byMonth} mode="both" />
         </Card>
         <div className="mt-3 flex flex-col gap-3">
-          {yearsIn(s).map((y) => (
-            <Card key={y} title={`Every day of ${y}`} subtitle="Music minutes per day">
+          {yearsIn(s).map((y, i) => (
+            <Card key={y} title={`Every day of ${y}`} subtitle="Music minutes per day" className={i > 0 ? 'defer-render' : ''}>
               <CalendarHeatmap year={y} calendar={h.calendar} mode="music" />
               <SeqLegend />
             </Card>

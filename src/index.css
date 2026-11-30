@@ -13,10 +13,22 @@
   font-family: var(--font-display);
 }
 
+/* Dark browser UI: scrollbars, form controls and the canvas before CSS loads. */
+:root {
+  color-scheme: dark;
+}
+
 html,
 body,
 #root {
   height: 100%;
+}
+
+/* Below-the-fold blocks (e.g. per-year calendars): skip layout/paint until scrolled near.
+   contain-intrinsic-size reserves space so the scrollbar doesn't jump. */
+.defer-render {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 15rem;
 }
 
 body {
@@ -50,11 +62,4 @@ body {
 :focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  scrollbar-width: none;
 }

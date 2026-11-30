@@ -139,7 +139,7 @@ export function buildSlides(s, index, actions) {
           <Kicker>Your #1 artist {inYr}</Kicker>
         </M>
         <M v="pop" className="self-center">
-          <Art kind="artists" item={ta} round className="aspect-square w-[64cqw] shadow-[0_6cqw_14cqw_-4cqw_rgba(0,0,0,.55)]" />
+          <Art kind="artists" item={ta} round priority className="aspect-square w-[64cqw] shadow-[0_6cqw_14cqw_-4cqw_rgba(0,0,0,.55)]" />
         </M>
         <div>
           <M>

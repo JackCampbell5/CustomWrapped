@@ -40,8 +40,7 @@ export function GradientArt({ seed, label, className = '', round = false }) {
     .toUpperCase();
   return (
     <div
-      role="img"
-      aria-label={label ? `Generated cover for ${label}` : 'Generated cover'}
+      aria-hidden="true"
       className={`relative grid place-items-center overflow-hidden @container ${round ? 'rounded-full' : ''} ${className}`}
       style={{
         background: `radial-gradient(circle at 28% 22%, hsl(${h1} 95% 72% / .95), transparent 55%), radial-gradient(circle at 80% 85%, hsl(${h2} 90% 60% / .9), transparent 60%), linear-gradient(${angle}deg, hsl(${h1} 80% 48%), hsl(${h2} 85% 38%))`,
@@ -56,23 +55,24 @@ export function GradientArt({ seed, label, className = '', round = false }) {
 
 /**
  * Album / artist / show art with graceful fallback.
- * @param {{ kind: 'tracks'|'artists'|'albums'|'shows', item: {k?: string, key?: string, name: string, artist?: string}, small?: boolean, round?: boolean, className?: string }} props
+ * Decorative (alt=""): every caller shows the name as text right beside the art.
+ * @param {{ kind: 'tracks'|'artists'|'albums'|'shows', item: {k?: string, key?: string, name: string, artist?: string}, small?: boolean, round?: boolean, priority?: boolean, className?: string }} props
+ *   priority: the view's main (LCP) image; loads eagerly at high priority. Use on at most one image per view.
  */
-export function Art({ kind, item, small = false, round = false, className = '' }) {
+export function Art({ kind, item, small = false, round = false, priority = false, className = '' }) {
   const meta = useArtMeta();
   const [failed, setFailed] = useState(false);
   const key = artKey(kind, { k: item?.key ?? item?.k, name: item?.name, artist: item?.artist });
   const m = meta?.[kind]?.[key];
   const src = m ? (small ? m.imgSm ?? m.img : m.img ?? m.imgSm) : null;
   const label = item?.name ?? '';
-  const alt =
-    kind === 'artists' ? `Photo of ${label}` : kind === 'shows' ? `Cover art for the podcast ${label}` : `Cover art for ${label}${item?.artist ? ` by ${item.artist}` : ''}`;
   if (!src || failed) return <GradientArt seed={key} label={label} round={round} className={className} />;
   return (
     <img
       src={src}
-      alt={alt}
-      loading="lazy"
+      alt=""
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : undefined}
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}

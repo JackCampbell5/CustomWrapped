@@ -1,5 +1,5 @@
 // Explore shell: header (year picker), tab bar, and the active tab. Each tab lives in ./tabs/.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useJson } from '../data/load.js';
 import * as f from '../lib/format.js';
 import { hrefFor, navigate } from '../lib/route.js';
@@ -30,6 +30,19 @@ export default function Explore({ index, scopeId, tab: tabParam }) {
     window.scrollTo({ top: 0 });
   }, [tab, scopeId]);
 
+  // On a tab change (not the first render, not a year change), move focus to the new tab's
+  // first heading so keyboard and screen-reader users land on the content they asked for.
+  const mainRef = useRef(null);
+  const lastTab = useRef(null);
+  useEffect(() => {
+    if (!s) return;
+    if (lastTab.current && lastTab.current !== tab) {
+      const heading = [...(mainRef.current?.querySelectorAll('h2[tabindex="-1"]') ?? [])].find((h) => h.checkVisibility?.() ?? h.offsetParent);
+      heading?.focus({ preventScroll: true });
+    }
+    lastTab.current = tab;
+  }, [tab, s]);
+
   // Clicking a row in any list opens its history in Search.
   const pick = (x, kind) => {
     if (kind === 'albums') return;
@@ -41,6 +54,10 @@ export default function Explore({ index, scopeId, tab: tabParam }) {
   return (
     <TipLayer>
       <div className="min-h-full bg-[#0b0b0b] font-sans text-[#efefef]">
+        {/* The header has ~20 controls (years + tabs); let keyboard users jump past them. */}
+        <a href="#content" onClick={(e) => (e.preventDefault(), mainRef.current?.focus())} className="sr-only z-50 rounded-full bg-[#efefef] px-4 py-2 font-semibold text-black focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+          Skip to content
+        </a>
         <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0b0b0b]/90 backdrop-blur">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 pt-3 sm:px-6">
             <button onClick={() => navigate('home')} className="rounded-full px-2 py-1 text-[#9c9c9c] hover:text-[#efefef]" aria-label="Back to start">
@@ -72,7 +89,7 @@ export default function Explore({ index, scopeId, tab: tabParam }) {
         {!s ? (
           <p className="p-10 text-center text-[#9c9c9c]">Loading…</p>
         ) : (
-          <main className="mx-auto flex max-w-6xl flex-col gap-14 px-4 py-8 sm:px-6">
+          <main id="content" ref={mainRef} tabIndex={-1} className="mx-auto flex max-w-6xl flex-col gap-14 px-4 py-8 focus:outline-none sm:px-6">
             <p className={`-mb-8 text-sm ${s.coverage?.partial ? 'text-[#d28e05]' : 'text-[#9c9c9c]'}`}>
               {f.coverageNote(s.coverage, s.scope)} · times in {index.timeZone.replace('_', ' ')}
             </p>

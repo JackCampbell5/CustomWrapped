@@ -21,8 +21,8 @@ export default function Podcasts({ s, onPick }) {
         <Card>
           <MonthlyChart rows={s.habits.byMonth} mode="both" />
         </Card>
-        {yearsIn(s).map((y) => (
-          <Card key={y} title={`Every day of ${y}`} subtitle="Podcast minutes per day" className="mt-3">
+        {yearsIn(s).map((y, i) => (
+          <Card key={y} title={`Every day of ${y}`} subtitle="Podcast minutes per day" className={`mt-3 ${i > 0 ? 'defer-render' : ''}`}>
             <CalendarHeatmap year={y} calendar={s.habits.calendar} mode="podcasts" />
             <SeqLegend />
           </Card>

@@ -49,9 +49,19 @@ export default function Search({ picked, onPicked }) {
     return out;
   }, [lookup, q]);
 
+  // One polite announcement once typing settles, not one per keystroke.
+  const [announce, setAnnounce] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setAnnounce(norm(q).length >= 2 && lookup ? `${results.length || 'No'} result${results.length === 1 ? '' : 's'}` : ''), 600);
+    return () => clearTimeout(id);
+  }, [q, lookup, results.length]);
+
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
       <div>
+        <p role="status" className="sr-only">
+          {announce}
+        </p>
         <label htmlFor="search" className="sr-only">
           Search artists, songs, podcasts
         </label>
@@ -66,7 +76,7 @@ export default function Search({ picked, onPicked }) {
             setQ(e.target.value);
           }}
           placeholder="Search any artist, song or podcast…"
-          className="w-full rounded-xl border border-white/10 bg-[#191919] px-4 py-3 text-[#efefef] placeholder:text-[#9c9c9c] focus:border-[#338ced] focus:outline-none"
+          className="w-full rounded-xl border border-white/10 bg-[#191919] px-4 py-3 text-[#efefef] placeholder:text-[#9c9c9c] focus:border-[#338ced]"
         />
         <ul className="mt-2 flex max-h-96 flex-col gap-1 overflow-auto" aria-label="Search results">
           {q.length >= 2 && lookup && !results.length && <li className="px-2 py-3 text-sm text-[#9c9c9c]">Nothing found for “{q}”.</li>}

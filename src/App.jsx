@@ -9,7 +9,7 @@ const StoryPlayer = lazy(() => import('./story/StoryPlayer.jsx'));
 const Explore = lazy(() => import('./explore/Explore.jsx'));
 
 const Loading = () => (
-  <div className="grid h-full place-items-center text-white/60" role="status">
+  <div className="grid h-full place-items-center text-white/60" aria-busy="true">
     Loading…
   </div>
 );
