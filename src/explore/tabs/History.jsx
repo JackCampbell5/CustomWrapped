@@ -128,7 +128,7 @@ export default function History() {
         <Card>
           <ol className="grid gap-x-6 gap-y-3 md:grid-cols-2">
             {h.comebacks.map((c) => (
-              <li key={c.key} className="flex items-center gap-3 text-sm">
+              <li key={c.key} className="flex min-w-0 items-center gap-3 text-sm">
                 <Art kind="tracks" item={c} small className="h-10 w-10 shrink-0 rounded" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{c.name}</span>

@@ -85,12 +85,54 @@ export default function Explore({ index, scopeId, tab: tabParam }) {
     mo.observe(main, { childList: true });
     return () => mo.disconnect();
   }, [tab, s, scopeId]);
+  const smooth = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
   const jumpTo = (id) => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    el.scrollIntoView({ behavior: smooth() });
     el.querySelector('h2[tabindex="-1"]')?.focus({ preventScroll: true });
   };
+
+  // The section you're reading: the last one whose top has passed just under the sticky header.
+  const headerRef = useRef(null);
+  const barRef = useRef(null);
+  const [active, setActive] = useState(null);
+  useEffect(() => {
+    if (sections.length < 2) return undefined;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const line = (headerRef.current?.offsetHeight ?? 0) + 48; // below where a jumped-to section lands (scroll-mt-36)
+      let cur = sections[0].id;
+      for (const x of sections) {
+        const el = document.getElementById(x.id);
+        if (el && el.getBoundingClientRect().top <= line) cur = x.id;
+      }
+      // At the very bottom the last sections can't reach the line; treat the end of the page as the last one.
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) cur = sections.at(-1).id;
+      setActive(cur);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [sections]);
+
+  // Keep the active chip visible in the scrolling bar (horizontal only; never scrolls the page).
+  useEffect(() => {
+    const bar = barRef.current;
+    const chip = bar?.querySelector(`[data-section="${active}"]`);
+    if (!chip) return;
+    const left = chip.offsetLeft - bar.offsetLeft;
+    if (left < bar.scrollLeft || left + chip.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollTo({ left: left - 48, behavior: smooth() });
+  }, [active]);
 
   return (
     <TipLayer>
@@ -119,7 +161,7 @@ export default function Explore({ index, scopeId, tab: tabParam }) {
         </aside>
 
         <div className="min-w-0">
-          <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0b0b0b]/90 backdrop-blur">
+          <header ref={headerRef} className="sticky top-0 z-30 border-b border-white/10 bg-[#0b0b0b]/90 backdrop-blur">
             <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
               {/* Mobile: menu button + current page name */}
               <button
@@ -160,6 +202,31 @@ export default function Explore({ index, scopeId, tab: tabParam }) {
                 ▶ <span aria-hidden="true">Story</span>
               </button>
             </div>
+            {/* On this page: one row that stays under the top bar and scrolls sideways when it doesn't fit. */}
+            {s && sections.length >= 2 && (
+              <nav aria-label="On this page" className="mx-auto max-w-6xl px-4 sm:px-6">
+                <div ref={barRef} className="jumpbar flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-2.5">
+                  <span className="shrink-0 pr-1 text-xs font-semibold uppercase tracking-wider text-[#9c9c9c]">On this page</span>
+                  {sections.map((x) => (
+                    <button
+                      key={x.id}
+                      type="button"
+                      data-section={x.id}
+                      onClick={() => {
+                        setActive(x.id);
+                        jumpTo(x.id);
+                      }}
+                      aria-current={active === x.id ? 'true' : undefined}
+                      className={`min-h-8 shrink-0 rounded-full border px-3 py-1 text-sm transition-colors ${
+                        active === x.id ? 'border-[#efefef] bg-[#efefef] font-semibold text-black' : 'border-white/10 bg-[#191919] text-[#c4c4c4] hover:border-white/25 hover:text-[#efefef]'
+                      }`}
+                    >
+                      {x.title}
+                    </button>
+                  ))}
+                </div>
+              </nav>
+            )}
           </header>
 
           <div className="lg:hidden">
@@ -181,21 +248,6 @@ export default function Explore({ index, scopeId, tab: tabParam }) {
               <p className={`-mb-8 text-sm ${s.coverage?.partial && !s.coverage?.joined ? 'text-[#d28e05]' : 'text-[#9c9c9c]'}`}>
                 {f.coverageNote(s.coverage, s.scope)} · times in {index.timeZone.replace('_', ' ')}
               </p>
-              {sections.length >= 2 && (
-                <nav aria-label="On this page" className="-mb-6 flex flex-wrap items-center gap-2">
-                  <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-[#9c9c9c]">On this page</span>
-                  {sections.map((x) => (
-                    <button
-                      key={x.id}
-                      type="button"
-                      onClick={() => jumpTo(x.id)}
-                      className="min-h-8 rounded-full border border-white/10 bg-[#191919] px-3 py-1 text-sm text-[#c4c4c4] transition-colors hover:border-white/25 hover:text-[#efefef]"
-                    >
-                      {x.title}
-                    </button>
-                  ))}
-                </nav>
-              )}
               {Page && <Page s={s} index={index} onPick={pick} go={go} />}
               {/* Search stays mounted so its query and selection survive page changes. */}
               <div hidden={tab !== 'search'}>

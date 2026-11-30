@@ -3,7 +3,7 @@ import { T } from './theme.js';
 
 export function Section({ id, title, subtitle, children, action }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-28">
+    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-36">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id={`${id}-h`} tabIndex={-1} className="text-2xl font-bold tracking-tight text-balance text-[#efefef] focus:outline-none">
