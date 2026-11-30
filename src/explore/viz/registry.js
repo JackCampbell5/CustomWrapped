@@ -60,4 +60,19 @@ export const VIZ_REGISTRY = [
       { name: 'spinOnHover', type: 'boolean' },
     ],
   },
+  {
+    id: 'garden',
+    label: 'Song garden',
+    component: lazy(() => import('./SongGarden.jsx')),
+    load: (scope) => loadViz(`garden-${scope}`),
+    defaultProps: { count: 50, sort: 'first', petalScale: 1, stemScale: 1, showLabels: true, columns: 0 },
+    props: [
+      { name: 'count', type: 'select', options: [50, 100] },
+      { name: 'sort', type: 'select', options: ['first', 'streams'] },
+      { name: 'petalScale', type: 'number', min: 0.5, max: 1.5, step: 0.1 },
+      { name: 'stemScale', type: 'number', min: 0.4, max: 1.6, step: 0.1 },
+      { name: 'showLabels', type: 'boolean' },
+      { name: 'columns', type: 'number', min: 0, max: 24, step: 1 },
+    ],
+  },
 ];

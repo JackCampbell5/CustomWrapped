@@ -1,10 +1,19 @@
 import TopTable from '../TopTable.jsx';
-import { Section } from '../ui.jsx';
+import { Card, Section } from '../ui.jsx';
+import { GardenPanel } from '../viz/SongGarden.jsx';
 
 export default function TopLists({ s, onPick }) {
   return (
-    <Section id="top" title="Top lists" subtitle="Top 50. Click a row to see its history.">
-      <TopTable top={s.top} mode="music" onPick={onPick} />
-    </Section>
+    <>
+      <Section id="top" title="Top lists" subtitle="Top 50. Click a row to see its history.">
+        <TopTable top={s.top} mode="music" onPick={onPick} />
+      </Section>
+
+      <Section id="garden" title="Song garden" subtitle="Your top songs as flowers: when you found them, when you play them, how long they last.">
+        <Card>
+          <GardenPanel scopeId={s.scope} onPick={onPick} />
+        </Card>
+      </Section>
+    </>
   );
 }

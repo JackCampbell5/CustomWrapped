@@ -27,14 +27,16 @@ const EPS = 1e-9;
 const r1 = (n) => Math.round(n * 10) / 10;
 
 /** Center hour (0-24, 1 decimal) from accumulated sin / cos / weight, or null when empty or the vectors cancel. */
-function centerOf(s, c, w) {
+function centerOf(s, c, w, exact = false) {
   if (!w || Math.hypot(s, c) / w < EPS) return null;
-  const x = r1(((Math.atan2(s, c) / TAU) * 24 + 24) % 24);
+  const raw = ((Math.atan2(s, c) / TAU) * 24 + 24) % 24;
+  if (exact) return raw;
+  const x = r1(raw);
   return x >= 24 ? 0 : x;
 }
 
-/** Weighted circular mean of [hour, weight] samples. 23h + 1h gives 0h, not 12h. */
-export function circularMeanHour(samples) {
+/** Weighted circular mean of [hour, weight] samples. 23h + 1h gives 0h, not 12h. `exact` skips the 1-decimal rounding. */
+export function circularMeanHour(samples, exact = false) {
   let s = 0;
   let c = 0;
   let w = 0;
@@ -44,7 +46,7 @@ export function circularMeanHour(samples) {
     c += Math.cos(a) * weight;
     w += weight;
   }
-  return centerOf(s, c, w);
+  return centerOf(s, c, w, exact);
 }
 
 /** Signed circular difference b - a in hours, in (-12, 12]. Positive = later. */

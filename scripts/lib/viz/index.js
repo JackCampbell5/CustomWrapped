@@ -8,7 +8,7 @@
 //   };
 //
 // A builder may set `perScope: true`: then `build({ scope, plays, outputs })` is called once per scope
-// (plays = that scope's plays) and its result (or null to skip) is written as `<id>-<scopeId>.json`.
+// (plays = that scope's plays; allPlays = every play, for lifetime facts) and its result (or null to skip) is written as `<id>-<scopeId>.json`.
 //
 // then add `import myViz from './my-viz.js'` and put it in VIZ below (one line each).
 //   plays   all deduped, locally-enriched plays (includes hidden years)
@@ -16,11 +16,12 @@
 //   outputs the buildOutputs() result ({ index, stats, lookup, history })
 import { scopeSlices } from '../pipeline.js';
 import clock from './clock.js';
+import garden from './garden.js';
 import river from './river.js';
 import vinyl from './vinyl.js';
 
-/** @type {({ id: string, perScope?: false, build: (ctx: { plays: any[], scopes: { id: string, year?: number, plays: any[] }[], outputs: any }) => any } | { id: string, perScope: true, build: (ctx: { scope: { id: string, year?: number }, plays: any[], outputs: any }) => any })[]} */
-export const VIZ = [clock, river, vinyl];
+/** @type {({ id: string, perScope?: false, build: (ctx: { plays: any[], scopes: { id: string, year?: number, plays: any[] }[], outputs: any }) => any } | { id: string, perScope: true, build: (ctx: { scope: { id: string, year?: number }, plays: any[], outputs: any, allPlays?: any[] }) => any })[]} */
+export const VIZ = [clock, river, vinyl, garden];
 
 /**
  * @param {{ plays: any[] }} prepared  preparePlays() result
@@ -39,7 +40,7 @@ export function buildViz(prepared, outputs, builders = VIZ) {
   };
   for (const b of builders) {
     if (b.perScope) {
-      for (const scope of ctx.scopes) add(`${b.id}-${scope.id}.json`, b.build({ scope, plays: scope.plays, outputs }));
+      for (const scope of ctx.scopes) add(`${b.id}-${scope.id}.json`, b.build({ scope, plays: scope.plays, outputs, allPlays: prepared.plays }));
     } else {
       add(`${b.id}.json`, b.build(ctx));
     }

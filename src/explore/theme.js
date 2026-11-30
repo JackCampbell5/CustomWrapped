@@ -28,3 +28,7 @@ export function seqScale(values) {
     return T.seq[i];
   };
 }
+
+// Song garden petals by the time of day a song leans toward ('any' = no lean). Checked against the dark page (>= 3:1); the lightness-band check is waived
+// because the band is also always named in text (tooltip, table, legend).
+export const BAND = { dawn: '#ff8a65', day: '#f2d03b', dusk: '#d9387c', night: '#6a5cf0', any: '#a9a3c4' };
