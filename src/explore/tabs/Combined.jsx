@@ -2,7 +2,8 @@
 // so old links (#/explore/2024/places etc., see ALIASES in ../tabs.js) can scroll straight to it.
 import Compare from '../Compare.jsx';
 import { hasPlaces } from '../tabs.js';
-import { Section } from '../ui.jsx';
+import { Card, Section } from '../ui.jsx';
+import { RiverPanel } from '../viz/ArtistRiver.jsx';
 import DeepCuts from './DeepCuts.jsx';
 import Habits from './Habits.jsx';
 import History from './History.jsx';
@@ -41,10 +42,15 @@ export function HowAndWhere(props) {
   );
 }
 
-/** Over the years = Your history (All time) + Year vs. year. */
-export function OverTheYears({ s, index }) {
+/** Over the years = Artist river + Your history (All time) + Year vs. year. */
+export function OverTheYears({ s, index, onPick }) {
   return (
     <>
+      <Section id="river" title="Artist river" subtitle={s.scope === 'all' ? 'Who you listened to, across all your years.' : `Who you listened to, week by week in ${s.year}.`}>
+        <Card>
+          <RiverPanel scopeId={s.scope} onPick={onPick} />
+        </Card>
+      </Section>
       {s.scope === 'all' && index.hasHistory && <History />}
       {index.canCompare && (
         <Section id="compare" title="Year vs. year" subtitle="Rank changes, minutes and habit shifts between any two years.">

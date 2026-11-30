@@ -16,9 +16,10 @@
 //   outputs the buildOutputs() result ({ index, stats, lookup, history })
 import { scopeSlices } from '../pipeline.js';
 import clock from './clock.js';
+import river from './river.js';
 
 /** @type {({ id: string, perScope?: false, build: (ctx: { plays: any[], scopes: { id: string, year?: number, plays: any[] }[], outputs: any }) => any } | { id: string, perScope: true, build: (ctx: { scope: { id: string, year?: number }, plays: any[], outputs: any }) => any })[]} */
-export const VIZ = [clock];
+export const VIZ = [clock, river];
 
 /**
  * @param {{ plays: any[] }} prepared  preparePlays() result

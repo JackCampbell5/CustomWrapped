@@ -30,4 +30,18 @@ export const VIZ_REGISTRY = [
       { name: 'showLabels', type: 'boolean' },
     ],
   },
+  {
+    id: 'river',
+    label: 'Artist river',
+    component: lazy(() => import('./ArtistRiver.jsx')),
+    load: (scope) => loadViz(`river-${scope}`),
+    defaultProps: { topN: 25, offset: 'wiggle', curve: 'basis', labelMinThickness: 14, height: 420 },
+    props: [
+      { name: 'topN', type: 'number', min: 3, max: 25, step: 1 },
+      { name: 'offset', type: 'select', options: ['wiggle', 'silhouette', 'expand'] },
+      { name: 'curve', type: 'select', options: ['basis', 'monotone', 'step'] },
+      { name: 'labelMinThickness', type: 'number', min: 8, max: 40, step: 1 },
+      { name: 'height', type: 'number', min: 200, max: 800, step: 20 },
+    ],
+  },
 ];
