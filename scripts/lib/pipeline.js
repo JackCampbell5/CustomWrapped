@@ -54,6 +54,8 @@ export function buildOutputs({ plays, playlists, report }, raw, opts = {}) {
     }
     years.push(year);
     stats[scope.id] = { ...computeStats(scoped, { scope, globals }), bonus: scopedBonus(scope, bonusInputs), enriched: null };
+    // The first year of data starts when you joined Spotify, not partway through your history.
+    if (stats[scope.id].coverage.first === globals.firstDate) stats[scope.id].coverage.joined = true;
   }
   if (plays.length) {
     const scope = { id: 'all' };

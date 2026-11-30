@@ -4,6 +4,12 @@ import * as f from '../lib/format.js';
 import { Big, CountUp, fitSize, Footnote, Kicker, M, Pill, RankList, Stagger, Sub, Title } from './primitives.jsx';
 import { Heatmap, MonthBars, ShareBars } from './charts.jsx';
 import { PALETTES } from './palettes.js';
+import { addDeviceSlide, addHistorySlides, addListeningSlides, addMilestoneSlide, addTripSlides } from './slidesMore.jsx';
+
+/** A story longer than this drops its lightest slides (see DROP_ORDER). */
+export const MAX_SLIDES = 36;
+/** Dropped first to last when over MAX_SLIDES. The intro, the #1s and the summary are never dropped. */
+const DROP_ORDER = ['fun', 'variety', 'one-hit', 'night-morning', 'inferences', 'library', 'binged', 'loyal', 'albums', 'decades', 'busiest-day', 'on-repeat'];
 
 export const PERSONAS = {
   morning: { name: 'The Early Riser', blurb: 'Your soundtrack starts before most people find their coffee.' },
@@ -29,8 +35,9 @@ function seeded(list, n, seed) {
  * @param {any} s      stats-<scope>.json
  * @param {any} index  index.json
  * @param {{ onReplay: () => void, onExplore: () => void }} actions
+ * @param {any} [history]  history.json (milestones for every story; eras, comebacks... for All time)
  */
-export function buildSlides(s, index, actions) {
+export function buildSlides(s, index, actions, history) {
   const slides = [];
   const add = (id, label, C, when = true) => when && slides.push({ id, label, C });
   const isAll = s.scope === 'all';
@@ -207,6 +214,8 @@ export function buildSlides(s, index, actions) {
     ),
     topA.length >= 2,
   );
+
+  if (isAll) addHistorySlides(add, s, history, 'eras');
 
   // 8. #1 song
   const song = topT[0];
@@ -576,6 +585,8 @@ export function buildSlides(s, index, actions) {
     Boolean(sk && sk.skips >= 5),
   );
 
+  addListeningSlides(add, s);
+
   // 20. Night & morning
   const late = q.latestNight;
   const early = q.earliestMorning;
@@ -623,7 +634,7 @@ export function buildSlides(s, index, actions) {
         <RankList items={disc.artists.slice(0, 4)} kind="artists" round value={(x) => `#${x.rank}`} sub={(x) => `first played ${f.dateShort(x.firstPlayed)}`} />
         {disc.limitedHistory && (
           <M>
-            <Footnote>Your data starts {f.dateShortYear(disc.historyStarts)}, so “new” means new since then.</Footnote>
+            <Footnote>You joined Spotify on {f.dateMed(disc.historyStarts)}, so every artist was a new one.</Footnote>
           </M>
         )}
       </Stagger>
@@ -711,6 +722,8 @@ export function buildSlides(s, index, actions) {
     ),
     Boolean(ba),
   );
+
+  if (isAll) addHistorySlides(add, s, history, 'arcs');
 
   // 25. Genres (only when the API provided them)
   add(
@@ -810,6 +823,8 @@ export function buildSlides(s, index, actions) {
 
   // 28. Extended-only habits
   const ex = s.extended;
+  const L = s.listening;
+  const mainDevice = L?.devices.eras.toSorted((a, b) => b.hours - a.hours)[0];
   add(
     'how-you-listen',
     'How you listen',
@@ -819,11 +834,11 @@ export function buildSlides(s, index, actions) {
           <Kicker>How you listen</Kicker>
         </M>
         {[
-          ex.shufflePct != null && [`${ex.shufflePct}%`, 'of songs on shuffle'],
-          ex.platforms[0] && [ex.platforms[0].name, `your main device (${f.int(ex.platforms[0].minutes / 60)} hours)`],
-          ex.countries.length > 1 && [ex.countries.length, `countries you listened from`],
+          ex.shufflePct != null && [`${ex.shufflePct}%`, `of songs on shuffle${L?.shuffle ? `, where you skip ${L.shuffle.skipRateOn}% vs ${L.shuffle.skipRateOff}% otherwise` : ''}`],
+          mainDevice && [mainDevice.name, `your main device (${f.int(mainDevice.hours)} hours)`],
+          L?.video.minutes >= 600 && [`${f.int(L.video.minutes / 60)} h`, 'of video, mostly video podcasts'],
           ex.offlinePct ? [`${ex.offlinePct}%`, 'listened offline'] : null,
-          ex.incognitoCount ? [ex.incognitoCount, 'private-session plays (we saw nothing)'] : null,
+          ex.incognitoCount ? [f.int(ex.incognitoCount), 'private-session plays'] : null,
         ]
           .filter(Boolean)
           .slice(0, 4)
@@ -837,6 +852,9 @@ export function buildSlides(s, index, actions) {
     ),
     Boolean(ex && ex.plays > 50),
   );
+
+  if (isAll) addDeviceSlide(add, s);
+  addTripSlides(add, s);
 
   // 29. Ad inferences (global, funny)
   const inf = index.bonus?.inferences;
@@ -910,9 +928,18 @@ export function buildSlides(s, index, actions) {
     Boolean(sr?.count || pl?.created || lib?.tracks),
   );
 
+  if (isAll) addHistorySlides(add, s, history, 'holidays');
+  addMilestoneSlide(add, s, history);
+
   // 31. Summary card
   add('summary', 'Summary', () => <Summary s={s} actions={actions} persona={persona} />);
 
+  // Keep the story a comfortable length: drop the lightest slides first.
+  for (const id of DROP_ORDER) {
+    if (slides.length <= MAX_SLIDES) break;
+    const at = slides.findIndex((x) => x.id === id);
+    if (at >= 0) slides.splice(at, 1);
+  }
   return slides.map((x, i) => ({ ...x, palette: PALETTES[i % PALETTES.length] }));
 }
 

@@ -103,7 +103,7 @@ export default function History() {
 
   return (
     <>
-      <Section id="history" title="Year by year" subtitle={`${h.years.length} years of listening, ${f.dateShortYear(h.firstDate)} to ${f.dateShortYear(h.lastDate)}. Pick a year to explore it.`}>
+      <Section id="history" title="Year by year" subtitle={`${h.years.length} years, from joining Spotify on ${f.dateShortYear(h.firstDate)} to ${f.dateShortYear(h.lastDate)}. Pick a year to explore it.`}>
         <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {h.timeline.map((t) => (
             <YearCard key={t.year} t={t} maxMinutes={maxMinutes} />
@@ -150,7 +150,7 @@ export default function History() {
               <li key={`${m.kind}-${m.n}`} className="relative">
                 <span aria-hidden="true" className="absolute -left-[1.6rem] top-1.5 h-2.5 w-2.5 rounded-full" style={{ background: MUSIC }} />
                 <p className="text-xs tabular-nums text-[#9c9c9c]">{f.dateMed(m.date)}</p>
-                <p className="font-semibold">{m.kind === 'streams' ? (m.n === 1 ? 'Your first stream in this data' : `Your ${ordinal(m.n)} stream`) : `${f.int(m.n)} minutes of music`}</p>
+                <p className="font-semibold">{m.kind === 'streams' ? (m.n === 1 ? 'Your first stream ever' : `Your ${ordinal(m.n)} stream`) : `${f.int(m.n)} minutes of music`}</p>
                 <p className="text-sm text-[#9c9c9c]">
                   {m.name} · {m.artist}
                 </p>
@@ -160,7 +160,7 @@ export default function History() {
         </Card>
       </Section>
 
-      <Section id="first-heard" title="When you first heard them" subtitle={`Your top artists of all time and their first stream. Data starts ${f.dateShortYear(h.firstDate)}, so earlier favourites show that date.`}>
+      <Section id="first-heard" title="When you first heard them" subtitle={`Your top artists of all time and the first time you streamed each one, since you joined Spotify on ${f.dateMed(h.firstDate)}.`}>
         <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {h.firstHeard.map((a) => (
             <li key={a.key} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#191919] p-4">

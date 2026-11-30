@@ -40,6 +40,7 @@ export function duration(minutes) {
 export function coverageNote(cov, id) {
   if (!cov) return '';
   if (id === 'all') return `${dateShortYear(cov.first)} – ${dateShortYear(cov.last)}`;
+  if (cov.joined && cov.startsLate) return `You joined Spotify ${dateShortYear(cov.first)}${cov.endsEarly ? ` · data runs through ${dateShort(cov.last)}` : ''}`;
   if (cov.startsLate && cov.endsEarly) return `Partial year: ${dateShort(cov.first)} – ${dateShort(cov.last)}`;
   if (cov.startsLate) return `Partial year: data starts ${monthYear(cov.first.slice(0, 7))}`;
   if (cov.endsEarly) return `Data runs through ${dateShort(cov.last)}`;

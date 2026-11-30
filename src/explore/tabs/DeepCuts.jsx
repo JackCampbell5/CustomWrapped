@@ -40,7 +40,7 @@ export default function DeepCuts({ s }) {
         {q.discoveries && (
           <QuirkList
             title="New discoveries"
-            subtitle={q.discoveries.limitedHistory ? `Top-50 artists first played this year (data starts ${f.dateShortYear(q.discoveries.historyStarts)})` : 'Top-50 artists first played this year'}
+            subtitle={q.discoveries.limitedHistory ? `Top-50 artists first played this year (you joined Spotify ${f.dateShortYear(q.discoveries.historyStarts)}, so all of them)` : 'Top-50 artists first played this year'}
             items={q.discoveries.artists}
             kind="artists"
             value={(x) => `#${x.rank}`}

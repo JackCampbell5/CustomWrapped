@@ -10,6 +10,10 @@ const HOLD_MS = 220;
 
 export default function StoryPlayer({ index, scopeId, onExit, onExplore }) {
   const { data: stats } = useJson(`stats-${scopeId}`);
+  // history.json feeds milestones (every story) and the All-time history slides; wait for it so
+  // the deck doesn't change length mid-story.
+  const hist = useJson(index.hasHistory ? 'history' : null);
+  const ready = Boolean(stats) && !hist.loading;
   const [settings] = useSettings();
   const durationMs = settings.slideSeconds * 1000;
   const reduce = useReducedMotion();
@@ -32,7 +36,7 @@ export default function StoryPlayer({ index, scopeId, onExit, onExplore }) {
     }),
     [onExplore],
   );
-  const slides = useMemo(() => (stats ? buildSlides(stats, index, actions) : []), [stats, index, actions]);
+  const slides = useMemo(() => (ready ? buildSlides(stats, index, actions, hist.data) : []), [ready, stats, index, actions, hist.data]);
   const n = slides.length;
   const last = i >= n - 1;
 
@@ -99,7 +103,7 @@ export default function StoryPlayer({ index, scopeId, onExit, onExplore }) {
     if (didHold.current) setHeld(false);
   };
 
-  if (!stats) return <div className="grid h-full place-items-center text-white/60">Loading…</div>;
+  if (!ready) return <div className="grid h-full place-items-center text-white/60">Loading…</div>;
   const slide = slides[i];
   const running = durationMs > 0 && !paused && !held && !hidden && !last;
   const C = slide.C;

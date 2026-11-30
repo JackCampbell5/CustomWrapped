@@ -112,6 +112,10 @@ data/raw/*.json ─► adapters (account | extended) ─► one Play shape, Amer
 - Shown years that are still partial are labeled (e.g. "Data runs through Nov 23"), and year-over-year shows minutes per covered day.
 - "Top X% of listeners" is a playful, made-up number and is labeled that way in the app.
 
+Story additions with extended data: who picks your music, how fast you skip, trip soundtracks, and milestones you hit that year. The All-time story also gets your #1 artist for every year, faded and rising artists, your biggest comeback, device eras and your holiday playlist. A story is capped at 36 slides (`MAX_SLIDES` in `src/story/slides.jsx`); past that, the lightest slides drop out first. New extended-data slides live in `src/story/slidesMore.jsx`.
+
+The first year in your data is treated as the year you joined Spotify (it says "You joined Spotify Mar 3, 2019" rather than "partial year").
+
 Story controls: tap the right side or press →/Space for next, tap the left side or press ← for back, hold to pause, **P** pause/resume, **Esc** close. Slide length is set under *Settings & data* on the start page. `?slide=N` (e.g. `/?slide=5#/story/2026`) opens a specific slide, paused.
 
 Respects `prefers-reduced-motion`.
