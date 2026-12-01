@@ -504,7 +504,9 @@ export function VinylChart({ data, mode = 'music', cur, onCur, onPickDay, minWid
           ref={grabRef}
           aria-hidden="true"
           className="absolute top-0 left-0 h-10 w-10 cursor-grab rounded-full active:cursor-grabbing"
-          style={{ touchAction: 'none' }}
+          // While the mouse is over the record, hovering already moves the needle; the head follows the
+          // needle under the cursor, so it must not take the pointer (that fired pointerleave and hid the tip).
+          style={{ touchAction: 'none', pointerEvents: hovering ? 'none' : 'auto' }}
           onPointerDown={(e) => {
             if (e.button !== 0) return;
             dragging.current = true;
