@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useId, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useState } from 'react';
 import { T } from './theme.js';
 
 export function Section({ id, title, subtitle, children, action }) {
@@ -104,6 +104,13 @@ const TipCtx = createContext(() => {});
 export function TipLayer({ children }) {
   const [tip, setTip] = useState(null);
   const show = useCallback((t) => setTip(t), []);
+  // A click that navigates (e.g. opening a song in Search) unmounts the hovered mark without a
+  // mouseleave/blur, so clear the tooltip on any route change.
+  useEffect(() => {
+    const clear = () => setTip(null);
+    window.addEventListener('hashchange', clear);
+    return () => window.removeEventListener('hashchange', clear);
+  }, []);
   return (
     <TipCtx.Provider value={show}>
       {children}

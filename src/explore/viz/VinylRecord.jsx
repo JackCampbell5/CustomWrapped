@@ -778,14 +778,17 @@ export function VinylShelf({ data, onPickDay, spinOnHover = true, ...chart }) {
   const labC = lay.shift + (act ?? 0) * lay.step + lay.s / 2; // sleeve centre
   const labX = labelX(labC, labW, lay.width);
   const caretX = clamp(labC - (labX - labW / 2), 14, labW - 14);
-  const wallTop = 120 + Math.round(lay.s * 0.05);
+  // When every sleeve fits, the wrapper doesn't scroll, so the hover label may float over the text above it
+  // and the shelf needs only a little headroom. Only a scrolling shelf (which clips vertically) reserves room.
+  const scrolls = lay.width > W + 1;
+  const wallTop = (scrolls ? 120 : 16) + Math.round(lay.s * 0.05);
   return (
     <div>
       <p className="font-display text-3xl font-extrabold text-balance text-[#efefef] @3xl:text-4xl">
         {f.plural(n, 'record')}, {f.int(total / 60)} hours
       </p>
       <p className="mt-1 text-sm text-pretty text-[#9c9c9c]">One record per year, with its top album on the sleeve. Hover to peek, click or press Enter to pull one out.</p>
-      <div ref={wrapRef} className="shelf-wall mt-4 overflow-x-auto overflow-y-hidden rounded-lg" style={{ overscrollBehaviorX: 'contain', paddingTop: wallTop }}>
+      <div ref={wrapRef} className={`shelf-wall mt-4 rounded-lg ${scrolls ? 'overflow-x-auto overflow-y-hidden' : 'overflow-visible'}`} style={{ overscrollBehaviorX: 'contain', paddingTop: wallTop }}>
         <div className="relative mx-auto" style={{ width: lay.width, perspective: 900, perspectiveOrigin: '50% 60%' }}>
           <ul className="relative z-10 -mb-2" style={{ height: Math.round(lay.s * 1.5) }} aria-label="Your records, oldest first. Left and right arrows move along the shelf.">
             {shelf.map((e, i) => (

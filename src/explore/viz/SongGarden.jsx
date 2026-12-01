@@ -632,6 +632,9 @@ export function GardenChart({ data, count = 50, sort = 'first', columns, petalSc
                     return;
                   }
                   armed.current = null;
+                  setHover(null);
+                  setTouchSel(null);
+                  hideTip();
                   pickOf(i);
                 }}
               >
