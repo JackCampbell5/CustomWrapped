@@ -1,6 +1,7 @@
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import SongGarden, { GardenChart, gardenLayout } from '../src/explore/viz/SongGarden.jsx';
+import VizFrame from '../src/explore/viz/VizFrame.jsx';
+import SongGarden, { GardenChart, gardenLayout, liftGeometry } from '../src/explore/viz/SongGarden.jsx';
 
 const BANDS = ['dawn', 'day', 'dusk', 'night', 'any'];
 
@@ -71,7 +72,7 @@ describe('garden layout', () => {
         const lay = gardenLayout({ items, maxima: data.maxima, sort, W, small });
         expect(lay.pts).toHaveLength(items.length);
         expect(lay.rows).toBeGreaterThanOrEqual(3);
-        expect(lay.rows).toBeLessThanOrEqual(small ? 7 : 5);
+        expect(lay.rows).toBeLessThanOrEqual(small ? 9 : 8);
         for (const p of lay.pts) {
           expect(p.x).toBeGreaterThan(0);
           expect(p.x).toBeLessThan(W);
@@ -89,5 +90,49 @@ describe('garden layout', () => {
     expect(s.pts[items.length - 1].r).toBe(0);
     const t = gardenLayout({ items, maxima: data.maxima, sort: 'first', W: 900, small: false });
     expect(t.pts[0].x).toBeLessThan(t.pts[items.length - 1].x);
+  });
+
+  it('sizes flowers bigger on laptop and phone widths', () => {
+    const d = gardenLayout({ items: items.slice(0, 50), maxima: data.maxima, sort: 'first', W: 1000, small: false });
+    expect(d.cellW).toBeGreaterThanOrEqual(110);
+    expect(d.cellW).toBeLessThanOrEqual(150);
+    const d100 = gardenLayout({ items, maxima: data.maxima, sort: 'first', W: 1000, small: false });
+    expect(d100.cellW).toBeGreaterThanOrEqual(100);
+    const m = gardenLayout({ items: items.slice(0, 50), maxima: data.maxima, sort: 'first', W: 390, small: true });
+    expect(m.cellW).toBeGreaterThanOrEqual(36);
+  });
+
+  it('keeps the lifted head inside the viewBox for back and front rows', () => {
+    for (const [W, small] of [[1000, false], [390, true]]) {
+      const lay = gardenLayout({ items: items.slice(0, 50), maxima: data.maxima, sort: 'first', W, small });
+      for (const r of [0, lay.rows - 1]) {
+        const i = lay.pts.findIndex((p) => p.r === r);
+        const lg = liftGeometry(lay.pts[i], W, lay.H);
+        expect(lg.R).toBeGreaterThan(lg.r);
+        expect(lg.x - lg.R).toBeGreaterThanOrEqual(0);
+        expect(lg.x + lg.R).toBeLessThanOrEqual(W);
+        expect(lg.y - lg.R).toBeGreaterThanOrEqual(0);
+        expect(lg.y + lg.R).toBeLessThanOrEqual(lay.H);
+      }
+    }
+  });
+
+  it('renders a lifted head when hovered geometry is clamped at the edge', () => {
+    const lg = liftGeometry({ hx: 2, hy: 3, reach: 40, s: 1 }, 300, 200);
+    expect(lg.x - lg.R).toBeGreaterThanOrEqual(0);
+    expect(lg.y - lg.R).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('viz frame insight placement', () => {
+  it('renders the insight below the viz, or beside it by default', () => {
+    const below = renderToString(<VizFrame headline="H" insight={<p>Insight</p>} insightPlacement="below"><div>viz</div></VizFrame>);
+    expect(below).toContain('data-placement="below"');
+    expect(below).not.toContain('18rem');
+    const side = renderToString(<VizFrame headline="H" insight={<p>Insight</p>}><div>viz</div></VizFrame>);
+    expect(side).toContain('18rem');
+  });
+  it('uses the below placement for the garden', () => {
+    expect(renderToString(<SongGarden data={synth()} />)).toContain('data-placement="below"');
   });
 });

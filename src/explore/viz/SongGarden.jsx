@@ -3,7 +3,7 @@
 //   petal length = streams that month / year (sqrt)           petal color = usual time of day
 //   center = cover art, bigger = more streams                 leaf = skipped a lot      grey and drooping = binged, then abandoned
 // The flowers are one tab stop with roving focus (left / right follow the scene, up / down change depth row, Home / End jump, Enter opens the song in Search).
-// Hovering or focusing lifts a flower to 1.6x: a <use> clone is drawn on top so it is never hidden by its neighbors.
+// Hovering or focusing lifts just the flower head (1.35x, with a dark halo) on top of everything, clamped inside the viewBox so it is never clipped.
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Art, artKey, useArtMeta } from '../../components/Art.jsx';
 import { useViz } from '../../data/load.js';
@@ -16,7 +16,10 @@ import { Empty, Segmented, useTip } from '../ui.jsx';
 import VizFrame from './VizFrame.jsx';
 
 const MOBILE_W = 520;
-const LIFT = 1.6;
+const TARGET_CELL = 125; // desktop head cell width the layout aims for
+const TARGET_CELL_SMALL = 40;
+const LIFT = 1.35;
+const LIFT_PAD = 8;
 const STEM = '#6f9a78';
 const LEAF = '#4caf72';
 const BANDS = ['dawn', 'day', 'dusk', 'night', 'any'];
@@ -97,9 +100,9 @@ function layoutOf(fl, maxima, g, dir) {
 
 /**
  * One flower in local coordinates (0,0 = the soil point under its stem). Draws its own gradient / clip defs.
- * @param {{ fl: any, maxima: any, g: ReturnType<typeof geometry>, id: string, src?: string | null, dir?: number }} p
+ * @param {{ fl: any, maxima: any, g: ReturnType<typeof geometry>, id: string, src?: string | null, dir?: number, part?: 'all'|'head' }} p  part 'head' draws only petals, center, art and ring (no stem or leaf)
  */
-export const FlowerMark = memo(function FlowerMark({ fl, maxima, g, id, src, dir }) {
+export const FlowerMark = memo(function FlowerMark({ fl, maxima, g, id, src, dir, part = 'all' }) {
   const sway = dir ?? (hash(fl.k) % 2 ? 1 : -1);
   const L = layoutOf(fl, maxima, g, sway);
   const { h, core, maxP, hx, hy } = L;
@@ -109,7 +112,7 @@ export const FlowerMark = memo(function FlowerMark({ fl, maxima, g, id, src, dir
   const rad = ((angle - 90) * Math.PI) / 180;
   const stemD = fl.wilted ? `M0 0Q0 ${(-h * 0.9).toFixed(1)} ${hx.toFixed(1)} ${hy.toFixed(1)}` : `M0 0Q${(sway * g.cellW * 0.06).toFixed(1)} ${(-h * 0.5).toFixed(1)} 0 ${-h.toFixed(1)}`;
   let leaf = null;
-  if (fl.leaf) {
+  if (fl.leaf && part !== 'head') {
     const t = 0.42;
     const cx = fl.wilted ? 0 : sway * g.cellW * 0.06;
     const cy = fl.wilted ? -h * 0.9 : -h * 0.5;
@@ -135,7 +138,7 @@ export const FlowerMark = memo(function FlowerMark({ fl, maxima, g, id, src, dir
         </clipPath>
       </defs>
       <g id={id} style={fl.wilted ? { filter: 'grayscale(1)' } : undefined}>
-        <path d={stemD} fill="none" stroke={STEM} strokeWidth={Math.max(1.5, g.cellW * 0.022)} strokeLinecap="round" />
+        {part !== 'head' && <path d={stemD} fill="none" stroke={STEM} strokeWidth={Math.max(1.5, g.cellW * 0.022)} strokeLinecap="round" />}
         {leaf && <path d={leaf} fill={LEAF} stroke={T.page} strokeWidth="0.75" />}
         <g transform={`translate(${hx.toFixed(1)} ${hy.toFixed(1)}) rotate(${fl.wilted ? sway * 38 : 0})`}>
           <path d={petalsPath(fl.petals, maxP, core, g)} fill={color} fillOpacity={fl.wilted ? 0.55 : 1} stroke={T.page} strokeWidth="0.75" strokeLinejoin="round" />
@@ -172,16 +175,17 @@ function interleave(n) {
  */
 export function gardenLayout({ items, maxima, sort, W, small, columns, petalScale = 1, stemScale = 1, labelsOn = false }) {
   const N = items.length;
-  let rows = columns ? Math.ceil(N / clamp(Math.round(columns), 2, 40)) : small ? (N > 50 ? 7 : 5) : N > 50 ? 5 : 4;
+  const wantPer = Math.max(4, Math.floor((W * 1.35) / (small ? TARGET_CELL_SMALL : TARGET_CELL)));
+  let rows = columns ? Math.ceil(N / clamp(Math.round(columns), 2, 40)) : clamp(Math.ceil(N / wantPer), 3, small ? 9 : 8);
   rows = clamp(rows, 1, Math.max(1, Math.ceil(N / 3)));
   const perRow = Math.max(1, Math.ceil(N / rows));
-  const cellW = clamp((W / perRow) * 1.35, small ? 26 : 34, 96);
+  const cellW = clamp((W / perRow) * 1.35, small ? 36 : 40, 150);
   const g = geometry(cellW, clamp(petalScale, 0.5, 1.5), clamp(stemScale, 0.4, 1.6));
   const ext = g.stemMax + g.R;
-  const sBack = small ? 0.78 : 0.72;
+  const sBack = small ? 0.8 : 0.78;
   const scaleOf = (r) => (rows > 1 ? sBack + ((1 - sBack) * r) / (rows - 1) : 1);
   const dimOf = (r) => (rows > 1 ? 0.7 + (0.3 * r) / (rows - 1) : 1);
-  const topPad = 14;
+  const topPad = 14 + Math.ceil(g.R * 0.4); // room for the lifted head of a back-row flower
   const y0 = topPad + ext * scaleOf(0);
   const gap = clamp(ext * 0.3, 14, 44);
   const gyOf = (r) => y0 + r * gap;
@@ -271,17 +275,36 @@ function yearMarks(items, pts, W) {
   return picked;
 }
 
-/** The lifted clone: scales up from the soil point (instantly under reduced motion). */
-function Lift({ href, x, y, lean, from, to, reduced }) {
+/**
+ * Geometry of the lifted head: it scales by LIFT around its own center (the rendered head position) and is
+ * nudged just enough that the enlarged head plus its halo stays inside the 0..W x 0..H viewBox.
+ * @param {{ hx: number, hy: number, reach: number, s: number }} p  a planted flower from gardenLayout
+ * @returns {{ cx: number, cy: number, r: number, R: number, k: number, dx: number, dy: number, x: number, y: number }}
+ */
+export function liftGeometry(p, W, H) {
+  const r = p.reach * p.s;
+  const R = r * LIFT;
+  const m = R + LIFT_PAD;
+  const x = clamp(p.hx, m, Math.max(m, W - m));
+  const y = clamp(p.hy, m, Math.max(m, H - m));
+  return { cx: p.hx, cy: p.hy, r, R, k: LIFT, dx: x - p.hx, dy: y - p.hy, x, y };
+}
+
+/** The lifted head drawn on top: fades in (instantly under reduced motion). */
+function LiftedHead({ fl, maxima, g, id, src, p, lg, reduced }) {
   const [on, setOn] = useState(reduced);
   useEffect(() => {
     if (reduced) return undefined;
     const r = requestAnimationFrame(() => setOn(true));
     return () => cancelAnimationFrame(r);
   }, [reduced]);
+  const sway = hash(fl.k) % 2 ? 1 : -1;
   return (
-    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${lean.toFixed(2)})`} pointerEvents="none" aria-hidden="true">
-      <use href={href} style={{ transform: `scale(${reduced || on ? to : from})`, transformOrigin: '0 0', transition: reduced ? 'none' : 'transform 140ms ease-out' }} />
+    <g pointerEvents="none" aria-hidden="true" data-lift="" style={{ opacity: on ? 1 : 0, transition: reduced ? 'none' : 'opacity 120ms ease-out' }}>
+      <circle cx={lg.x} cy={lg.y} r={lg.R + LIFT_PAD} fill={`url(#${id}-halo)`} />
+      <g transform={`translate(${lg.dx.toFixed(1)} ${lg.dy.toFixed(1)}) translate(${lg.cx.toFixed(1)} ${lg.cy.toFixed(1)}) scale(${lg.k}) translate(${(-lg.cx).toFixed(1)} ${(-lg.cy).toFixed(1)}) translate(${p.x.toFixed(1)} ${p.gy.toFixed(1)}) rotate(${p.lean.toFixed(2)}) scale(${p.s.toFixed(3)})`}>
+        <FlowerMark fl={fl} maxima={maxima} g={g} id={`${id}-head`} src={src} dir={sway} part="head" />
+      </g>
     </g>
   );
 }
@@ -391,7 +414,6 @@ export function GardenChart({ data, count = 50, sort = 'first', columns, petalSc
     return m ? (m.imgSm ?? m.img ?? null) : null;
   };
 
-  const liftTo = (p) => LIFT * Math.max(p.s, 0.9);
 
   const showTip = (i) => {
     const r = svgRef.current?.getBoundingClientRect();
@@ -399,9 +421,8 @@ export function GardenChart({ data, count = 50, sort = 'first', columns, petalSc
     const p = pts[i];
     if (!r || !fl || !p || lastTip.current === i) return;
     lastTip.current = i;
-    const sl = liftTo(p);
-    const top = p.gy + sl * p.ry - sl * p.reach;
-    const at = { left: r.left + p.x + sl * p.rx, top: r.top + Math.max(0, top), width: 0 };
+    const lg = liftGeometry(p, W, H);
+    const at = { left: r.left + lg.x, top: r.top + Math.max(0, lg.y - lg.R), width: 0 };
     tip(
       `${f.int(fl.streams)} streams`,
       <span className="flex max-w-60 flex-col gap-1.5">
@@ -466,7 +487,8 @@ export function GardenChart({ data, count = 50, sort = 'first', columns, petalSc
   const active = hover ?? (focused && kbd.current ? cur0 : null) ?? touchSel;
   const ids = (i) => `${uid}f${i}`;
   const front = rows - 1;
-  const ring = focused && kbd.current && pts[cur0] ? { x: pts[cur0].x + liftTo(pts[cur0]) * pts[cur0].rx, y: pts[cur0].gy + liftTo(pts[cur0]) * pts[cur0].ry, r: pts[cur0].reach * liftTo(pts[cur0]) + 5 } : null;
+  const ringG = focused && kbd.current && pts[cur0] ? liftGeometry(pts[cur0], W, H) : null;
+  const ring = ringG ? { x: ringG.x, y: ringG.y, r: ringG.R + 5 } : null;
 
   return (
     <div ref={wrapRef} className="w-full">
@@ -500,6 +522,11 @@ export function GardenChart({ data, count = 50, sort = 'first', columns, petalSc
             <stop offset="0" stopColor={SOIL_TOP} />
             <stop offset="1" stopColor={SOIL_BOT} />
           </linearGradient>
+          <radialGradient id={`${uid}lift-halo`}>
+            <stop offset="0" stopColor="#000" stopOpacity="0.7" />
+            <stop offset="0.7" stopColor="#000" stopOpacity="0.55" />
+            <stop offset="1" stopColor="#000" stopOpacity="0" />
+          </radialGradient>
           <clipPath id={`${uid}bedclip`}>
             <rect x="0" y="0" width={W} height={H} rx="12" />
           </clipPath>
@@ -616,7 +643,7 @@ export function GardenChart({ data, count = 50, sort = 'first', columns, petalSc
         </g>
 
         {active != null && items[active] && (
-          <Lift key={`${active}-${W}-${count}-${sort}`} href={`#${ids(active)}`} x={pts[active].x} y={pts[active].gy} lean={pts[active].lean} from={pts[active].s} to={liftTo(pts[active])} reduced={reduced} />
+          <LiftedHead key={`${active}-${W}-${count}-${sort}`} fl={items[active]} maxima={maxima} g={g} id={`${uid}lift`} src={srcOf(items[active])} p={pts[active]} lg={liftGeometry(pts[active], W, H)} reduced={reduced} />
         )}
 
         {ring && (
@@ -652,11 +679,11 @@ function Row({ item, onPick, children }) {
   );
 }
 
-function Insights({ data, onPick }) {
+function Insights({ data, onPick, row }) {
   const ins = data.insights ?? {};
   const bands = ins.bands ?? {};
   return (
-    <ol className="flex flex-col gap-4">
+    <ol className={row ? 'grid gap-4 @2xl:grid-cols-3' : 'flex flex-col gap-4'}>
       {ins.oldest && (
         <li>
           <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[#9c9c9c]">Oldest friend</h4>
@@ -770,7 +797,8 @@ export default function SongGarden({ data, onPickSong, count: countProp = 50, so
   return (
     <VizFrame
       id="song-garden"
-      height="40rem"
+      height="56rem"
+      insightPlacement="below"
       headline={head}
       sub={`Your top ${shown} songs, ${sort === 'first' ? 'in the order you first heard them' : 'most streamed first'}`}
       controls={
@@ -797,7 +825,7 @@ export default function SongGarden({ data, onPickSong, count: countProp = 50, so
           />
         </div>
       }
-      insight={<Insights data={data} onPick={onPickSong} />}
+      insight={<Insights data={data} onPick={onPickSong} row />}
       legend={<Legend data={data} />}
       table={{
         caption: 'Top songs with when you first heard them and when you play them',

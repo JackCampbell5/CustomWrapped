@@ -39,10 +39,11 @@ export function Deferred({ height = '15rem', children, className = '' }) {
  *   id?: string,
  *   headline: any, sub?: any, insight?: any, legend?: any, controls?: any,
  *   table?: { caption: string, columns: { key: string, label: string, align?: 'left'|'right'|'center' }[], rows: Record<string, any>[] },
- *   height?: string, children: any
+ *   height?: string, insightPlacement?: 'side'|'below', children: any
  * }} p
  */
-export default function VizFrame({ id, headline, sub, insight, legend, controls, table, height, children }) {
+export default function VizFrame({ id, headline, sub, insight, legend, controls, table, height, insightPlacement = 'side', children }) {
+  const below = insightPlacement === 'below';
   return (
     <div id={id} className="@container">
       <VizBoundary>
@@ -54,7 +55,7 @@ export default function VizFrame({ id, headline, sub, insight, legend, controls,
           </div>
           {controls && <div className="shrink-0">{controls}</div>}
         </div>
-        <div className={`mt-5 grid gap-6 ${insight ? '@3xl:grid-cols-[minmax(0,1fr)_18rem]' : ''}`}>
+        <div className={`mt-5 grid gap-6 ${insight && !below ? '@3xl:grid-cols-[minmax(0,1fr)_18rem]' : ''}`}>
           <div className="min-w-0">
             {children}
             {legend && (
@@ -64,7 +65,7 @@ export default function VizFrame({ id, headline, sub, insight, legend, controls,
               </details>
             )}
           </div>
-          {insight && <aside className="flex flex-col gap-4 self-start rounded-xl bg-white/[0.04] p-4 text-sm text-[#9c9c9c]">{insight}</aside>}
+          {insight && <aside data-placement={insightPlacement} className={`flex flex-col gap-4 rounded-xl bg-white/[0.04] p-4 text-sm text-[#9c9c9c] ${below ? '' : 'self-start'}`}>{insight}</aside>}
         </div>
         {table && (
           <TableView
