@@ -1,5 +1,6 @@
-// Vinyl record: a year of listening as one record. Each day is a stretch of groove on an Archimedean spiral
-// that starts at the rim on Jan 1 and winds in to the label on Dec 31; thicker and brighter = more minutes.
+// Vinyl record: a year of listening as one record. Each day is a stretch of groove on a spiral with exactly one
+// turn per month: it starts at 12 o'clock on the rim on Jan 1, every month starts at 12 o'clock again, and Dec 31
+// ends innermost next to the label. Thicker and brighter = more minutes.
 // Canvas draws the record (devicePixelRatio aware, redrawn on resize); the center label (album art), the tonearm
 // and the tooltip are DOM / SVG on top. d3-scale does the scales; React owns the state.
 //
@@ -52,25 +53,42 @@ function useWidth() {
   return [ref, w];
 }
 
-/** Spiral geometry for a record of side S: day centers, month starts, radii. */
-function makeGeo(S, N, turns) {
+/**
+ * Spiral geometry for a record of side S. One turn per month: day k of a month with D days spans angle
+ * [k, k+1] * 360/D clockwise from 12 o'clock, and the radius shrinks linearly by one pitch per month.
+ * `days` only needs `.d` ("MM-DD") in calendar order.
+ */
+export function makeGeo(S, days) {
+  const N = days.length;
   const c = S / 2;
   const R = S / 2 - MARGIN;
   const rOuter = R * 0.97;
   const rInner = R * 0.37;
   const rLabel = R * 0.31;
-  const pt = (t) => {
-    const phi = TAU * turns * t;
-    const r = rOuter - (rOuter - rInner) * t;
+  const pitch = (rOuter - rInner) / 12;
+  const month = days.map((d) => Number(d.d.slice(0, 2)) - 1);
+  const dim = Array(12).fill(0);
+  month.forEach((m) => dim[m]++);
+  const dom = [];
+  const seen = Array(12).fill(0);
+  month.forEach((m) => dom.push(seen[m]++));
+  /** radius at the start of month m (u = 0) */
+  const monthR = (m) => rOuter - pitch * m;
+  /** point on the groove: day i, fraction f (0..1) through that day */
+  const at = (i, f) => {
+    const m = month[i];
+    const u = (dom[i] + f) / dim[m];
+    const phi = TAU * u;
+    const r = monthR(m) - pitch * u;
     return [c + r * Math.sin(phi), c - r * Math.cos(phi)];
   };
-  const centers = Array.from({ length: N }, (_, i) => pt((i + 0.5) / N));
+  const centers = Array.from({ length: N }, (_, i) => at(i, 0.5));
   const pivot = [S - 20, 20];
   const dx = pivot[0] - c;
   const dy = pivot[1] - c;
   const len = Math.hypot(dx, dy) || 1;
   const park = [c + (dx / len) * (R + 10), c + (dy / len) * (R + 10)];
-  return { S, c, R, rOuter, rInner, rLabel, turns, N, pt, centers, pivot, park, pitch: (rOuter - rInner) / turns };
+  return { S, c, R, rOuter, rInner, rLabel, N, at, centers, pivot, park, pitch, monthR };
 }
 
 /** Nearest day center to (x, y) in record coordinates. */
@@ -85,7 +103,7 @@ function nearest(geo, x, y) {
 }
 
 function drawRecord(ctx, { geo, days, mode, range, sheen, labels, busiest, monthStarts }) {
-  const { S, c, R, rOuter, rInner, N, turns, pt } = geo;
+  const { S, c, R, rInner, N, at, pitch } = geo;
   ctx.clearRect(0, 0, S, S);
 
   // body
@@ -110,12 +128,29 @@ function drawRecord(ctx, { geo, days, mode, range, sheen, labels, busiest, month
     ctx.stroke();
   }
 
+  // thin dark separator along the spiral, halfway between neighbouring turns
+  ctx.beginPath();
+  for (let i = 0; i < N; i++) {
+    for (let k = 0; k <= 4; k++) {
+      const [x, y] = at(i, k / 4);
+      const dxr = x - c;
+      const dyr = y - c;
+      const rr = Math.hypot(dxr, dyr) || 1;
+      const q = (rr + pitch / 2) / rr;
+      if (i === 0 && k === 0) ctx.moveTo(c + dxr * q, c + dyr * q);
+      else ctx.lineTo(c + dxr * q, c + dyr * q);
+    }
+  }
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#000';
+  ctx.stroke();
+
   // the spiral, one stretch per day
   const vals = days.map((d) => valueOf(d, mode));
   const max = Math.max(1, ...vals);
   const s = scaleSqrt().domain([0, max]).range([0, 1]).clamp(true);
   const ramp = RAMPS[mode] ?? RAMPS.music;
-  const maxW = Math.max(2, geo.pitch * 0.82);
+  const maxW = Math.max(2, pitch * 0.82);
   ctx.lineCap = 'butt';
   ctx.lineJoin = 'round';
   const SUB = 4;
@@ -123,7 +158,7 @@ function drawRecord(ctx, { geo, days, mode, range, sheen, labels, busiest, month
     const inRange = !range || (days[i].d >= range.first && days[i].d <= range.last);
     ctx.beginPath();
     for (let k = 0; k <= SUB; k++) {
-      const [x, y] = pt((i + k / SUB) / N);
+      const [x, y] = at(i, k / SUB);
       if (k) ctx.lineTo(x, y);
       else ctx.moveTo(x, y);
     }
@@ -145,27 +180,21 @@ function drawRecord(ctx, { geo, days, mode, range, sheen, labels, busiest, month
   }
   ctx.setLineDash([]);
 
-  // month ticks and labels at each month's start angle
-  ctx.font = '600 10px ui-sans-serif, system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  monthStarts.forEach((di, m) => {
-    const t = di / N;
-    const phi = TAU * turns * t;
-    const r0 = rOuter - (rOuter - rInner) * t;
-    const sx = Math.sin(phi);
-    const cy = -Math.cos(phi);
-    ctx.beginPath();
-    ctx.moveTo(c + (r0 + 3) * sx, c + (r0 + 3) * cy);
-    ctx.lineTo(c + (R + 5) * sx, c + (R + 5) * cy);
-    ctx.lineWidth = 0.75;
-    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-    ctx.stroke();
-    if (labels) {
-      ctx.fillStyle = T.text2;
-      ctx.fillText(MONTHS3[m], c + (R + 15) * sx, c + (R + 15) * cy);
-    }
-  });
+  // month labels: a column along the 12 o'clock axis, one per turn, just left of the axis
+  if (labels) {
+    ctx.font = '600 10px ui-sans-serif, system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(5,5,5,0.9)';
+    ctx.fillStyle = T.text2;
+    MONTHS3.forEach((name, m) => {
+      const y = c - (geo.monthR(m) - pitch / 2);
+      ctx.strokeText(name, c - 4, y);
+      ctx.fillText(name, c - 4, y);
+    });
+  }
 
   // vinyl sheen: soft conic highlights
   if (sheen && typeof ctx.createConicGradient === 'function') {
@@ -210,10 +239,10 @@ const itemOf = (t) => (t ? { key: t.k, name: t.n, ...(t.a ? { artist: t.a } : {}
  * @param {{
  *   data: any, mode?: 'music'|'podcasts'|'both', cur: number | null, onCur: (i: number) => void,
  *   onPickDay?: (iso: string, item: { key: string, name: string, artist?: string } | null) => void,
- *   turns?: number, minWidth?: number, maxWidth?: number, sheen?: boolean, showMonthLabels?: boolean, spinOnHover?: boolean, summary?: string
+ *   minWidth?: number, maxWidth?: number, sheen?: boolean, showMonthLabels?: boolean, spinOnHover?: boolean, summary?: string
  * }} p
  */
-export function VinylChart({ data, mode = 'music', cur, onCur, onPickDay, turns = 6, minWidth = 300, maxWidth = 560, sheen = true, showMonthLabels = true, spinOnHover = true, summary }) {
+export function VinylChart({ data, mode = 'music', cur, onCur, onPickDay, minWidth = 300, maxWidth = 560, sheen = true, showMonthLabels = true, spinOnHover = true, summary }) {
   const tip = useTip();
   const reduced = usePrefersReducedMotion();
   const [outerRef, width] = useWidth();
@@ -234,7 +263,7 @@ export function VinylChart({ data, mode = 'music', cur, onCur, onPickDay, turns 
   const days = data.days;
   const N = days.length;
   const S = Math.round(clamp(width, Math.min(minWidth, width), maxWidth));
-  const geo = useMemo(() => makeGeo(S, N, clamp(turns, 2, 12)), [S, N, turns]);
+  const geo = useMemo(() => makeGeo(S, days), [S, days]);
   const monthStarts = useMemo(() => MONTHS3.map((_, m) => days.findIndex((d) => d.d.startsWith(String(m + 1).padStart(2, '0')))), [days]);
   const busiestIdx = useMemo(() => {
     const i = days.findIndex((d) => d.d === data.stats.busiest?.d);
@@ -563,10 +592,10 @@ function Legend() {
         <circle r="12" fill="#444" />
       </svg>
       <ul className="list-disc space-y-1 pl-5">
-        <li>The groove starts at the rim on Jan 1 and spirals in to the label on Dec 31. Each day is one stretch of it.</li>
+        <li>The groove starts at 12 o'clock on the rim on Jan 1 and spirals in to the label on Dec 31. Each day is one stretch of it.</li>
         <li>Thicker and brighter means more minutes that day. A thin dark line is a day with no listening.</li>
         <li>Dotted groove is a day with no data, before your first play or after your last.</li>
-        <li>The ring marks your busiest day. Month marks around the rim show where each month starts.</li>
+        <li>The ring marks your busiest day. Each ring of groove is a month, January at the rim to December by the label; the names down the 12 o'clock line mark where each month starts.</li>
         <li>Drag the arm, or hover the record, to move the needle. Click or tap twice to open the day's top song.</li>
         <li>Keyboard: arrows move a day, Page Up and Page Down a month (with Shift, a week), Home and End jump to the ends, Enter opens.</li>
       </ul>
@@ -607,13 +636,13 @@ export function VinylYear({ data, kind, onPickDay, ...chart }) {
   if (!data?.days?.length) return <Empty>No record for this period.</Empty>;
   const m = !hasPod && mode !== 'music' ? 'music' : mode;
   const head = data.headline?.text ?? `Your ${data.year} on vinyl`;
-  const summary = `Your ${data.year} as a vinyl record, one day per stretch of groove, January at the rim to December at the label. ${head}.`;
+  const summary = `Your ${data.year} as a vinyl record, one day per stretch of groove, one ring per month, January at the rim to December at the label. ${head}.`;
   return (
     <VizFrame
       id="vinyl-record"
       height="42rem"
       headline={head}
-      sub="Every day is a stretch of groove, from the rim on Jan 1 to the label on Dec 31. Hover the record or drag the arm."
+      sub="Every day is a stretch of groove and every ring is a month, from the rim on Jan 1 to the label on Dec 31. Hover the record or drag the arm."
       controls={hasPod ? <Segmented label="Show" options={[['music', 'Music'], ['podcasts', 'Podcasts'], ['both', 'Both']]} value={m} onChange={setMode} /> : null}
       insight={<Insights data={data} goTo={(i) => i >= 0 && setCur(i)} />}
       legend={<Legend />}
@@ -643,10 +672,25 @@ export function shelfLayout(W, n) {
   const shift = Math.round(s * 0.2); // neighbours of the active sleeve slide apart by this much
   const minStep = s * 0.2;
   const maxStep = s * 0.7;
-  const fit = n > 1 ? (W - s - 2 * shift) / (n - 1) : maxStep;
+  const out = Math.round(s * 0.22); // room for the active disc sliding out to the right of the last sleeve
+  const fit = n > 1 ? (W - s - 2 * shift - out) / (n - 1) : maxStep;
   const step = clamp(fit, minStep, maxStep);
-  const width = Math.round(s + 2 * shift + step * Math.max(0, n - 1));
-  return { s, shift, step, width, scroll: width > W + 1 };
+  const width = Math.round(s + 2 * shift + out + step * Math.max(0, n - 1));
+  return { s, shift, step, out, width, scroll: width > W + 1 };
+}
+
+/** Fixed height of the hover label and the gap between it and the sleeves. The shelf wall reserves both. */
+export const LABEL_H = 64;
+export const LABEL_GAP = 10;
+
+/**
+ * Which sleeve is under pointer x (relative to the track's left edge). Uses the UNSHIFTED layout: sleeve i spans
+ * [shift + i*step, shift + i*step + s] and later sleeves are on top, so the answer is the last sleeve whose left
+ * edge is at or before x. Null outside the track.
+ */
+export function shelfIndexAt(x, lay, n) {
+  if (!(n > 0) || x < lay.shift || x > lay.shift + (n - 1) * lay.step + lay.s) return null;
+  return clamp(Math.floor((x - lay.shift) / lay.step), 0, n - 1);
 }
 
 /** Hover label: x of its centre, clamped so a label of width w stays inside a shelf of the given width. */
@@ -659,7 +703,7 @@ export function labelX(center, w, total, pad = 4) {
 export const leanFor = (year, i) => (i % 2 ? 1 : -1) * (2 + ((Math.abs(year) * 37) % 21) / 10);
 
 /** One record on the shelf: a standing sleeve with the disc peeking out of its top edge. */
-function Sleeve({ entry, i, n, lay, act, tabIndex, onOpen, onKeyDown, innerRef, spinOnHover, onAct, onPointerDownTap }) {
+function Sleeve({ entry, i, n, lay, act, tabIndex, onOpen, onKeyDown, innerRef, spinOnHover, onAct }) {
   const album = entry.album;
   const active = act === i;
   const art = album ? <Art kind="albums" item={{ k: album.k, name: album.n, artist: album.a }} className="h-full w-full" /> : <GradientArt seed={String(entry.year)} label={String(entry.year)} className="h-full w-full" />;
@@ -667,7 +711,7 @@ function Sleeve({ entry, i, n, lay, act, tabIndex, onOpen, onKeyDown, innerRef, 
   const side = Math.sign(i - (n - 1) / 2);
   const dx = act == null ? 0 : i < act ? -shift : i > act ? shift : 0;
   const x = shift + i * step + dx;
-  const tf = active ? 'translateY(-10%) scale(1.05) rotate(0deg) rotateY(0deg)' : `rotate(${leanFor(entry.year, i)}deg) rotateY(${side * 6}deg)`;
+  const tf = active ? 'translateY(-4%) scale(1.03) rotate(0deg) rotateY(0deg)' : `rotate(${leanFor(entry.year, i)}deg) rotateY(${side * 6}deg)`;
   return (
     <li className="shelf-item absolute bottom-0" style={{ left: x, width: s, height: s, zIndex: active ? n + 2 : i, transform: tf, transformOrigin: '50% 100%' }}>
       <button
@@ -676,9 +720,6 @@ function Sleeve({ entry, i, n, lay, act, tabIndex, onOpen, onKeyDown, innerRef, 
         tabIndex={tabIndex}
         onClick={onOpen}
         onKeyDown={onKeyDown}
-        onPointerDown={onPointerDownTap}
-        onPointerEnter={(e) => e.pointerType === 'mouse' && onAct(i)}
-        onPointerLeave={(e) => e.pointerType === 'mouse' && onAct(null, i)}
         onFocus={() => onAct(i)}
         onBlur={() => onAct(null, i)}
         aria-label={`${entry.year} record, ${f.int(entry.totalMin / 60)} hours. ${entry.headline.text}. Pull it out.`}
@@ -687,7 +728,7 @@ function Sleeve({ entry, i, n, lay, act, tabIndex, onOpen, onKeyDown, innerRef, 
         <span
           aria-hidden="true"
           className="shelf-disc absolute rounded-full bg-[#050505] ring-1 ring-white/15"
-          style={{ left: '4%', width: '92%', aspectRatio: '1', top: 0, transform: active ? 'translate(7%, -40%)' : 'translate(0, -17%)' }}
+          style={{ left: '4%', width: '92%', aspectRatio: '1', top: 0, transform: active ? 'translate(40%, -17%)' : 'translate(0, -17%)' }}
         >
           <span className={`absolute inset-0 block rounded-full ${active && spinOnHover ? 'shelf-spin' : ''}`} style={{ background: 'repeating-radial-gradient(circle at center, #0a0a0a 0 2px, #151515 2px 3px)' }}>
             <span className="absolute inset-0 rounded-full" style={{ background: 'conic-gradient(from 30deg, transparent 0 8%, rgba(255,255,255,.12) 12%, transparent 18% 55%, rgba(255,255,255,.08) 60%, transparent 66%)' }} />
@@ -740,7 +781,8 @@ export function VinylShelf({ data, onPickDay, spinOnHover = true, ...chart }) {
   const [wrapRef, W] = useWidth();
   const btns = useRef([]);
   const back = useRef(null);
-  const tap = useRef(null); // touch pointerdown: true when that sleeve was already raised, else false
+  const ptype = useRef('mouse'); // pointer type of the last pointerdown on the track
+  const track = useRef(null);
   const shelf = data?.shelf ?? [];
   useEffect(() => {
     if (open == null) return undefined;
@@ -778,19 +820,47 @@ export function VinylShelf({ data, onPickDay, spinOnHover = true, ...chart }) {
   const labC = lay.shift + (act ?? 0) * lay.step + lay.s / 2; // sleeve centre
   const labX = labelX(labC, labW, lay.width);
   const caretX = clamp(labC - (labX - labW / 2), 14, labW - 14);
-  // When every sleeve fits, the wrapper doesn't scroll, so the hover label may float over the text above it
-  // and the shelf needs only a little headroom. Only a scrolling shelf (which clips vertically) reserves room.
   const scrolls = lay.width > W + 1;
-  const wallTop = (scrolls ? 120 : 16) + Math.round(lay.s * 0.05);
+  const trackH = Math.round(lay.s * 1.2); // sleeve + the disc peeking above it
+  const idxAt = (e) => {
+    const r = track.current?.getBoundingClientRect();
+    return r ? shelfIndexAt(e.clientX - r.left, lay, n) : null;
+  };
   return (
     <div>
       <p className="font-display text-3xl font-extrabold text-balance text-[#efefef] @3xl:text-4xl">
         {f.plural(n, 'record')}, {f.int(total / 60)} hours
       </p>
       <p className="mt-1 text-sm text-pretty text-[#9c9c9c]">One record per year, with its top album on the sleeve. Hover to peek, click or press Enter to pull one out.</p>
-      <div ref={wrapRef} className={`shelf-wall mt-4 rounded-lg ${scrolls ? 'overflow-x-auto overflow-y-hidden' : 'overflow-visible'}`} style={{ overscrollBehaviorX: 'contain', paddingTop: wallTop }}>
+      <div ref={wrapRef} className={`shelf-wall mt-4 rounded-lg ${scrolls ? 'overflow-x-auto overflow-y-hidden' : 'overflow-visible'}`} style={{ overscrollBehaviorX: 'contain', paddingTop: LABEL_H + LABEL_GAP + 6 }}>
         <div className="relative mx-auto" style={{ width: lay.width, perspective: 900, perspectiveOrigin: '50% 60%' }}>
-          <ul className="relative z-10 -mb-2" style={{ height: Math.round(lay.s * 1.5) }} aria-label="Your records, oldest first. Left and right arrows move along the shelf.">
+          <ul
+            ref={track}
+            className="relative z-10 -mb-2"
+            style={{ height: trackH }}
+            aria-label="Your records, oldest first. Left and right arrows move along the shelf."
+            onPointerDown={(e) => {
+              ptype.current = e.pointerType;
+            }}
+            onPointerMove={(e) => {
+              if (e.pointerType === 'touch') return;
+              setAct(idxAt(e));
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType !== 'touch') setAct(null);
+            }}
+            onClick={(e) => {
+              if (e.detail === 0) return; // keyboard activation is handled by the focused button
+              const i = idxAt(e);
+              if (i == null) return;
+              setRove(i);
+              if (ptype.current === 'touch' && act !== i) {
+                setAct(i); // first tap raises it, a second tap on the same one opens it
+                return;
+              }
+              setOpen(shelf[i].year);
+            }}
+          >
             {shelf.map((e, i) => (
               <Sleeve
                 key={e.year}
@@ -805,17 +875,9 @@ export function VinylShelf({ data, onPickDay, spinOnHover = true, ...chart }) {
                   btns.current[i] = el;
                 }}
                 onAct={onAct}
-                onPointerDownTap={(ev) => {
-                  tap.current = ev.pointerType === 'touch' ? act === i : null;
-                }}
-                onOpen={() => {
-                  const firstTap = tap.current === false;
-                  tap.current = null;
+                onOpen={(ev) => {
+                  if (ev.detail !== 0) return; // pointer clicks are handled on the track
                   setRove(i);
-                  if (firstTap) {
-                    setAct(i);
-                    return;
-                  }
                   setOpen(e.year);
                 }}
                 onKeyDown={keyFor(i)}
@@ -823,14 +885,14 @@ export function VinylShelf({ data, onPickDay, spinOnHover = true, ...chart }) {
             ))}
           </ul>
           {active && (
-            <div aria-hidden="true" className="pointer-events-none absolute z-50" style={{ left: labX - labW / 2, width: labW, top: -(Math.round(lay.s * 0.05) + 12), transform: 'translateY(-100%)' }}>
-              <div className="shelf-label relative rounded-lg border border-white/10 bg-[#191919] px-3 py-2 text-xs leading-snug text-[#9c9c9c] shadow-lg shadow-black/50">
-                <p className="text-[#efefef] tabular-nums">
+            <div aria-hidden="true" className="pointer-events-none absolute z-50" style={{ left: labX - labW / 2, width: labW, height: LABEL_H, top: -(LABEL_H + LABEL_GAP) }}>
+              <div className="shelf-label relative h-full overflow-hidden rounded-lg border border-white/10 bg-[#191919] px-3 py-1.5 text-xs leading-snug text-[#9c9c9c] shadow-lg shadow-black/50">
+                <p className="truncate text-[#efefef] tabular-nums">
                   <span className="font-bold">{active.year}</span> · {f.int(active.totalMin / 60)} h
                 </p>
-                <p className="mt-0.5 text-pretty">{active.headline.text}</p>
-                <span className="absolute -bottom-[5px] size-2.5 rotate-45 border-r border-b border-white/10 bg-[#191919]" style={{ left: caretX - 5 }} />
+                <p className="mt-0.5 line-clamp-2 text-pretty">{active.headline.text}</p>
               </div>
+              <span className="absolute -bottom-[5px] size-2.5 rotate-45 border-r border-b border-white/10 bg-[#191919]" style={{ left: caretX - 5 }} />
             </div>
           )}
           <p className="sr-only" aria-live="polite">
