@@ -152,6 +152,12 @@ body {
   scrollbar-color: #474747 transparent;
 }
 
+@keyframes shelf-label-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
 /* Vinyl shelf: one plank, back wall, standing sleeves. Motion only when allowed. */
 .shelf-wall {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), #131313 55%, #0e0e0e);
@@ -183,8 +189,8 @@ body {
   .shelf-disc {
     transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  .shelf-caption {
-    transition: left 0.3s ease-out;
+  .shelf-label {
+    animation: shelf-label-in 0.16s ease-out;
   }
   .shelf-spin {
     animation: vinyl-spin 6s linear infinite;

@@ -649,6 +649,12 @@ export function shelfLayout(W, n) {
   return { s, shift, step, width, scroll: width > W + 1 };
 }
 
+/** Hover label: x of its centre, clamped so a label of width w stays inside a shelf of the given width. */
+export function labelX(center, w, total, pad = 4) {
+  const half = w / 2 + pad;
+  return clamp(center, half, Math.max(half, total - half));
+}
+
 /** Deterministic lean (about 2 to 4 degrees) from the year, alternating side. */
 export const leanFor = (year, i) => (i % 2 ? 1 : -1) * (2 + ((Math.abs(year) * 37) % 21) / 10);
 
@@ -767,17 +773,19 @@ export function VinylShelf({ data, onPickDay, spinOnHover = true, ...chart }) {
   };
   const onAct = (i, from) => setAct((cur) => (i != null ? i : cur === from ? null : cur));
   const total = shelf.reduce((t, s) => t + s.totalMin, 0);
-  const shownIdx = act ?? rove;
-  const shown = shelf[shownIdx] ?? shelf[0];
-  const capW = Math.min(300, Math.max(160, W - 16));
-  const capX = clamp(lay.shift + shownIdx * lay.step + lay.s / 2, capW / 2 + 4, Math.max(capW / 2 + 4, lay.width - capW / 2 - 4));
+  const active = act != null ? shelf[act] : null;
+  const labW = Math.min(256, Math.max(120, lay.width - 8));
+  const labC = lay.shift + (act ?? 0) * lay.step + lay.s / 2; // sleeve centre
+  const labX = labelX(labC, labW, lay.width);
+  const caretX = clamp(labC - (labX - labW / 2), 14, labW - 14);
+  const wallTop = 120 + Math.round(lay.s * 0.05);
   return (
     <div>
       <p className="font-display text-3xl font-extrabold text-balance text-[#efefef] @3xl:text-4xl">
         {f.plural(n, 'record')}, {f.int(total / 60)} hours
       </p>
       <p className="mt-1 text-sm text-pretty text-[#9c9c9c]">One record per year, with its top album on the sleeve. Hover to peek, click or press Enter to pull one out.</p>
-      <div ref={wrapRef} className="shelf-wall mt-4 overflow-x-auto overflow-y-hidden rounded-lg pt-4" style={{ overscrollBehaviorX: 'contain' }}>
+      <div ref={wrapRef} className="shelf-wall mt-4 overflow-x-auto overflow-y-hidden rounded-lg" style={{ overscrollBehaviorX: 'contain', paddingTop: wallTop }}>
         <div className="relative mx-auto" style={{ width: lay.width, perspective: 900, perspectiveOrigin: '50% 60%' }}>
           <ul className="relative z-10 -mb-2" style={{ height: Math.round(lay.s * 1.5) }} aria-label="Your records, oldest first. Left and right arrows move along the shelf.">
             {shelf.map((e, i) => (
@@ -811,13 +819,23 @@ export function VinylShelf({ data, onPickDay, spinOnHover = true, ...chart }) {
               />
             ))}
           </ul>
+          {active && (
+            <div aria-hidden="true" className="pointer-events-none absolute z-50" style={{ left: labX - labW / 2, width: labW, top: -(Math.round(lay.s * 0.05) + 12), transform: 'translateY(-100%)' }}>
+              <div className="shelf-label relative rounded-lg border border-white/10 bg-[#191919] px-3 py-2 text-xs leading-snug text-[#9c9c9c] shadow-lg shadow-black/50">
+                <p className="text-[#efefef] tabular-nums">
+                  <span className="font-bold">{active.year}</span> · {f.int(active.totalMin / 60)} h
+                </p>
+                <p className="mt-0.5 text-pretty">{active.headline.text}</p>
+                <span className="absolute -bottom-[5px] size-2.5 rotate-45 border-r border-b border-white/10 bg-[#191919]" style={{ left: caretX - 5 }} />
+              </div>
+            </div>
+          )}
+          <p className="sr-only" aria-live="polite">
+            {active ? `${active.year}, ${f.int(active.totalMin / 60)} hours. ${active.headline.text}` : ''}
+          </p>
           <div className="shelf-plank relative z-0" aria-hidden="true">
             <div className="shelf-top" />
-            <div className="shelf-front">
-              <span className="shelf-caption absolute top-1/2 text-center text-[11px] leading-tight text-[#cfcfcf]" style={{ left: capX, width: capW, transform: 'translate(-50%, -50%)' }}>
-                <span className="font-semibold text-[#efefef] tabular-nums">{shown.year}</span> · {f.int(shown.totalMin / 60)} h · <span className="text-[#9c9c9c]">{shown.headline.text}</span>
-              </span>
-            </div>
+            <div className="shelf-front" />
           </div>
         </div>
       </div>

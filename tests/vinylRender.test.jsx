@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderToString } from 'react-dom/server';
-import { VinylShelf, shelfLayout, leanFor } from '../src/explore/viz/VinylRecord.jsx';
+import { VinylShelf, shelfLayout, leanFor, labelX } from '../src/explore/viz/VinylRecord.jsx';
 
 const shelf = Array.from({ length: 9 }, (_, i) => ({
   year: 2018 + i,
@@ -15,6 +15,8 @@ describe('vinyl shelf', () => {
     const html = renderToString(<VinylShelf data={{ kind: 'all', shelf }} />);
     expect(html.match(/ record, /g)).toHaveLength(9);
     expect(html).toContain('Show as table');
+    expect(html).not.toContain('shelf-label');
+    expect(html).not.toContain('shelf-caption');
   });
   it('layout overlaps to fit, then scrolls at the minimum slice', () => {
     const a = shelfLayout(900, 9);
@@ -23,6 +25,15 @@ describe('vinyl shelf', () => {
     const b = shelfLayout(300, 40);
     expect(b.scroll).toBe(true);
     expect(b.step).toBeCloseTo(b.s * 0.2);
+  });
+  it('label x is clamped inside the shelf at the first and last sleeve', () => {
+    const lay = shelfLayout(900, 9);
+    const w = 256;
+    const first = labelX(lay.shift + lay.s / 2, w, lay.width);
+    const last = labelX(lay.shift + 8 * lay.step + lay.s / 2, w, lay.width);
+    expect(first - w / 2).toBeGreaterThanOrEqual(0);
+    expect(last + w / 2).toBeLessThanOrEqual(lay.width);
+    expect(labelX(lay.width / 2, w, lay.width)).toBe(lay.width / 2);
   });
   it('lean is deterministic and 2-4 degrees', () => {
     for (let i = 0; i < 9; i++) {
