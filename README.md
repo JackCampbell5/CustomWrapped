@@ -116,6 +116,10 @@ With it, two pages appear:
 
 Privacy: `scripts/lib/techlog/load.js` opens only the event types it lists (27 of 200+), and keeps only the listed fields from each. Your own Bluetooth MAC addresses, IP hashes, sign-in tokens and share links are never read. For the radar, nearby devices (Bluetooth scans, Wi-Fi speakers and TVs, other people's Spotify Jam broadcasts) keep an id or token only while building, to tell one device from another; `scripts/lib/techlog/radar.js` writes out anonymous points (time of day, how often, signal strength, a type label) and never the id itself, which `tests/techlog.test.js` checks. Code: `scripts/lib/techlog/`.
 
+## Sharing
+
+To make one for a friend and send it as a single file they can double-click, see [SHARING.md](SHARING.md).
+
 ## Commands
 
 | Command | What it does |
