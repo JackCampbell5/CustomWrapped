@@ -16,7 +16,7 @@ import { Art, GradientArt } from '../../components/Art.jsx';
 import { useViz } from '../../data/load.js';
 import * as f from '../../lib/format.js';
 import { usePrefersReducedMotion } from '../../lib/motion.js';
-import { PODCAST, T } from '../theme.js';
+import { DARK } from '../theme.js';
 import { Empty, Segmented, useTip } from '../ui.jsx';
 import VizFrame from './VizFrame.jsx';
 
@@ -24,9 +24,10 @@ const TAU = Math.PI * 2;
 const MONTHS3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MARGIN = 24; // room around the record for month labels
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+// The record is a black disc in both color schemes, so everything drawn on it uses the dark palette.
 const RAMPS = {
-  music: interpolateRgbBasis(T.seq),
-  podcasts: interpolateRgbBasis(['#4a2008', '#a14414', PODCAST, '#f4a77c', '#fbd9c5']),
+  music: interpolateRgbBasis(DARK.seq),
+  podcasts: interpolateRgbBasis(['#4a2008', '#a14414', DARK.series[1], '#f4a77c', '#fbd9c5']),
 };
 RAMPS.both = RAMPS.music;
 const MODES = { music: 'music', podcasts: 'podcasts', podcast: 'podcasts', both: 'both' };
@@ -188,7 +189,7 @@ function drawRecord(ctx, { geo, days, mode, range, sheen, labels, busiest, month
     ctx.lineJoin = 'round';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(5,5,5,0.9)';
-    ctx.fillStyle = T.text2;
+    ctx.fillStyle = DARK.text2;
     MONTHS3.forEach((name, m) => {
       const y = c - (geo.monthR(m) - pitch / 2);
       ctx.strokeText(name, c - 4, y);
@@ -336,7 +337,7 @@ export function VinylChart({ data, mode = 'music', cur, onCur, onPickDay, minWid
     const v = valueOf(day, mode);
     const label = (
       <span className="flex flex-col gap-1">
-        <span className="font-semibold text-[#efefef]">{dayText(data.year, day.d)}</span>
+        <span className="font-semibold text-fg">{dayText(data.year, day.d)}</span>
         {mode === 'both' && (day.m > 0 || day.p > 0) && (
           <span>
             {minText(day.m)} music · {minText(day.p)} podcasts
@@ -446,7 +447,7 @@ export function VinylChart({ data, mode = 'music', cur, onCur, onPickDay, minWid
           role="application"
           aria-roledescription="record"
           aria-label={`Your ${data.year} on vinyl, one day per stretch of groove. Left and right arrows move a day, Page Up and Page Down a month, Home and End the ends of the year, Enter opens the day's top song.`}
-          className="absolute rounded-full outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="absolute rounded-full outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-strong"
           style={{ left: geo.c - R, top: geo.c - R, width: R * 2, height: R * 2, touchAction: 'pan-y', cursor: 'crosshair' }}
           onKeyDown={onKeyDown}
           onFocus={() => {
@@ -536,12 +537,12 @@ export function VinylChart({ data, mode = 'music', cur, onCur, onPickDay, minWid
 function Fact({ title, children, onClick }) {
   const body = (
     <>
-      <span className="block text-xs font-semibold tracking-wider text-[#9c9c9c] uppercase">{title}</span>
+      <span className="block text-xs font-semibold tracking-wider text-muted uppercase">{title}</span>
       {children}
     </>
   );
   return onClick ? (
-    <button type="button" onClick={onClick} className="block w-full rounded-lg text-left hover:bg-white/[0.05] focus-visible:outline-3 focus-visible:outline-white">
+    <button type="button" onClick={onClick} className="block w-full rounded-lg text-left hover:bg-strong/[0.05] focus-visible:outline-3 focus-visible:outline-strong">
       {body}
     </button>
   ) : (
@@ -556,12 +557,12 @@ function Insights({ data, goTo }) {
   return (
     <>
       <Fact title="Busiest day" onClick={() => goTo(idx(st.busiest.d))}>
-        <span className="mt-1 block font-display text-3xl font-extrabold text-[#efefef]">{shortMD(y, st.busiest.d)}</span>
+        <span className="mt-1 block font-display text-3xl font-extrabold text-fg">{shortMD(y, st.busiest.d)}</span>
         <span className="block text-pretty">{f.duration(st.busiest.m)} of listening. Marked on the record.</span>
       </Fact>
       {st.longestStreak && (
         <Fact title="Longest streak" onClick={() => goTo(idx(st.longestStreak.from))}>
-          <span className="mt-1 block font-display text-3xl font-extrabold text-[#efefef]">{f.plural(st.longestStreak.days, 'day')}</span>
+          <span className="mt-1 block font-display text-3xl font-extrabold text-fg">{f.plural(st.longestStreak.days, 'day')}</span>
           <span className="block">
             {shortMD(y, st.longestStreak.from)} to {shortMD(y, st.longestStreak.to)}
           </span>
@@ -569,14 +570,14 @@ function Insights({ data, goTo }) {
       )}
       {st.longestSilence && (
         <Fact title="Longest silence" onClick={() => goTo(idx(st.longestSilence.from))}>
-          <span className="mt-1 block font-display text-3xl font-extrabold text-[#efefef]">{f.plural(st.longestSilence.days, 'day')}</span>
+          <span className="mt-1 block font-display text-3xl font-extrabold text-fg">{f.plural(st.longestSilence.days, 'day')}</span>
           <span className="block">
             {shortMD(y, st.longestSilence.from)} to {shortMD(y, st.longestSilence.to)}
           </span>
         </Fact>
       )}
       <Fact title="First play" onClick={() => goTo(idx(st.firstPlay))}>
-        <span className="mt-1 block font-display text-3xl font-extrabold text-[#efefef]">{shortMD(y, st.firstPlay)}</span>
+        <span className="mt-1 block font-display text-3xl font-extrabold text-fg">{shortMD(y, st.firstPlay)}</span>
         <span className="block">The first day of your {y} data.</span>
       </Fact>
     </>
@@ -588,8 +589,8 @@ function Legend() {
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
       <svg viewBox="-50 -50 100 100" width="96" height="96" aria-hidden="true" className="shrink-0">
         <circle r="46" fill="#050505" stroke="#303030" />
-        <path d="M0 -40 A40 40 0 1 1 -40 0" fill="none" stroke={T.seq[3]} strokeWidth="6" />
-        <path d="M-36 0 A36 36 0 0 1 0 -31" fill="none" stroke={T.seq[1]} strokeWidth="2.5" />
+        <path d="M0 -40 A40 40 0 1 1 -40 0" fill="none" stroke={DARK.seq[3]} strokeWidth="6" />
+        <path d="M-36 0 A36 36 0 0 1 0 -31" fill="none" stroke={DARK.seq[1]} strokeWidth="2.5" />
         <path d="M0 -26 A26 26 0 0 1 22 -14" fill="none" stroke="#3a3a3a" strokeWidth="1.2" strokeDasharray="1.2 3" />
         <circle r="12" fill="#444" />
       </svg>
@@ -725,7 +726,7 @@ function Sleeve({ entry, i, n, lay, act, tabIndex, onOpen, onKeyDown, innerRef, 
         onFocus={() => onAct(i)}
         onBlur={() => onAct(null, i)}
         aria-label={`${entry.year} record, ${f.int(entry.totalMin / 60)} hours. ${entry.headline.text}. Pull it out.`}
-        className="group relative block h-full w-full cursor-pointer rounded-sm text-left outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className="group relative block h-full w-full cursor-pointer rounded-sm text-left outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-strong"
       >
         <span
           aria-hidden="true"
@@ -739,7 +740,7 @@ function Sleeve({ entry, i, n, lay, act, tabIndex, onOpen, onKeyDown, innerRef, 
             </span>
           </span>
         </span>
-        <span aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-sm bg-[#191919] shadow-[0_6px_14px_rgba(0,0,0,.55)] ring-1 ring-white/10">
+        <span aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-sm bg-surface shadow-[0_6px_14px_rgba(0,0,0,.55)] ring-1 ring-strong/10">
           {art}
           <span className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-r from-black/45 to-transparent" />
           <span className="absolute bottom-1.5 left-1.5 rounded-[3px] bg-[#efefef] px-1 py-px font-display text-[11px] leading-none font-extrabold text-[#0b0b0b] tabular-nums shadow-sm shadow-black/40">{entry.year}</span>
@@ -756,18 +757,18 @@ function PulledYear({ year, onClose, onPickDay, ...chart }) {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h3 className="font-display text-2xl font-extrabold text-[#efefef] tabular-nums">{year}</h3>
+        <h3 className="font-display text-2xl font-extrabold text-fg tabular-nums">{year}</h3>
         <button
           ref={closeRef}
           type="button"
           onClick={onClose}
-          className="rounded-full border border-white/15 px-3.5 py-1.5 text-sm font-semibold text-[#efefef] hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="rounded-full border border-strong/15 px-3.5 py-1.5 text-sm font-semibold text-fg hover:bg-strong/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-strong"
         >
           Back to the shelf <span aria-hidden="true">✕</span>
           <span className="sr-only"> (Escape)</span>
         </button>
       </div>
-      {loading ? <p className="text-sm text-[#9c9c9c]">Loading the record...</p> : !data ? <Empty>This record needs its data file. Run npm run build:data to create it.</Empty> : <VinylYear data={data} onPickDay={onPickDay} {...chart} />}
+      {loading ? <p className="text-sm text-muted">Loading the record...</p> : !data ? <Empty>This record needs its data file. Run npm run build:data to create it.</Empty> : <VinylYear data={data} onPickDay={onPickDay} {...chart} />}
     </div>
   );
 }
@@ -830,10 +831,10 @@ export function VinylShelf({ data, onPickDay, spinOnHover = true, ...chart }) {
   };
   return (
     <div>
-      <p className="font-display text-3xl font-extrabold text-balance text-[#efefef] @3xl:text-4xl">
+      <p className="font-display text-3xl font-extrabold text-balance text-fg @3xl:text-4xl">
         {f.plural(n, 'record')}, {f.int(total / 60)} hours
       </p>
-      <p className="mt-1 text-sm text-pretty text-[#9c9c9c]">One record per year, with its top album on the sleeve. Hover to peek, click or press Enter to pull one out.</p>
+      <p className="mt-1 text-sm text-pretty text-muted">One record per year, with its top album on the sleeve. Hover to peek, click or press Enter to pull one out.</p>
       <div ref={wrapRef} className={`shelf-wall mt-4 rounded-lg ${scrolls ? 'overflow-x-auto overflow-y-hidden' : 'overflow-visible'}`} style={{ overscrollBehaviorX: 'contain', paddingTop: LABEL_H + LABEL_GAP + 6 }}>
         <div className="relative mx-auto" style={{ width: lay.width, perspective: 900, perspectiveOrigin: '50% 60%' }}>
           <ul
@@ -888,13 +889,13 @@ export function VinylShelf({ data, onPickDay, spinOnHover = true, ...chart }) {
           </ul>
           {active && (
             <div aria-hidden="true" className="pointer-events-none absolute z-50" style={{ left: labX - labW / 2, width: labW, height: LABEL_H, top: -(LABEL_H + LABEL_GAP) }}>
-              <div className="shelf-label relative h-full overflow-hidden rounded-lg border border-white/10 bg-[#191919] px-3 py-1.5 text-xs leading-snug text-[#9c9c9c] shadow-lg shadow-black/50">
-                <p className="truncate text-[#efefef] tabular-nums">
+              <div className="shelf-label relative h-full overflow-hidden rounded-lg border border-strong/10 bg-surface px-3 py-1.5 text-xs leading-snug text-muted shadow-lg shadow-black/50">
+                <p className="truncate text-fg tabular-nums">
                   <span className="font-bold">{active.year}</span> · {f.int(active.totalMin / 60)} h
                 </p>
                 <p className="mt-0.5 line-clamp-2 text-pretty">{active.headline.text}</p>
               </div>
-              <span className="absolute -bottom-[5px] size-2.5 rotate-45 border-r border-b border-white/10 bg-[#191919]" style={{ left: caretX - 5 }} />
+              <span className="absolute -bottom-[5px] size-2.5 rotate-45 border-r border-b border-strong/10 bg-surface" style={{ left: caretX - 5 }} />
             </div>
           )}
           <p className="sr-only" aria-live="polite">
@@ -906,15 +907,15 @@ export function VinylShelf({ data, onPickDay, spinOnHover = true, ...chart }) {
           </div>
         </div>
       </div>
-      <details className="mt-3 text-sm text-[#9c9c9c]">
-        <summary className="cursor-pointer select-none hover:text-[#efefef]">Show as table</summary>
-        <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-white/10">
+      <details className="mt-3 text-sm text-muted">
+        <summary className="cursor-pointer select-none hover:text-fg">Show as table</summary>
+        <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-strong/10">
           <table className="w-full text-left tabular-nums">
             <caption className="sr-only">Listening per year</caption>
-            <thead className="sticky top-0 bg-[#191919]">
+            <thead className="sticky top-0 bg-surface">
               <tr>
                 {['Year', 'Hours', 'Active days', 'Top album', 'Headline'].map((h) => (
-                  <th key={h} scope="col" className="px-3 py-2 font-semibold text-[#efefef]">
+                  <th key={h} scope="col" className="px-3 py-2 font-semibold text-fg">
                     {h}
                   </th>
                 ))}
@@ -922,7 +923,7 @@ export function VinylShelf({ data, onPickDay, spinOnHover = true, ...chart }) {
             </thead>
             <tbody>
               {shelf.map((s) => (
-                <tr key={s.year} className="border-t border-white/5">
+                <tr key={s.year} className="border-t border-strong/5">
                   <td className="px-3 py-1.5">{s.year}</td>
                   <td className="px-3 py-1.5">{f.int(s.totalMin / 60)}</td>
                   <td className="px-3 py-1.5">{s.activeDays}</td>

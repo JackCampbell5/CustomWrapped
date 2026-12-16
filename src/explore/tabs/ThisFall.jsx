@@ -7,7 +7,8 @@ import { Bars, kindColor, kindLabel, KINDS, MixBars, SongCard, SongList } from '
 import { T } from '../theme.js';
 import { Card, Section, StatTile } from '../ui.jsx';
 
-const ACTIONS = [
+// Button actions and their categorical colors (a function so the colors follow the light/dark scheme).
+const actions = () => [
   ['skip', 'Skip', T.series[0]],
   ['pause', 'Pause', T.series[1]],
   ['play', 'Play', T.series[2]],
@@ -18,7 +19,7 @@ const VERB = { skip: 'skipping', pause: 'pausing', play: 'pressing play', seek: 
 const range = (w) => (w ? `${f.dateShort(w.first)} – ${f.dateShort(w.last)}` : '');
 const times = (x) => `${f.int(x.count)}×`;
 
-function Outputs({ o }) {
+export function Outputs({ o }) {
   const main = o.items[0];
   const headphones = o.byKind.find((k) => k.kind === 'headphones');
   return (
@@ -37,7 +38,7 @@ function Outputs({ o }) {
                 <span className="truncate">{x.label}</span>
                 <span className="flex items-center gap-2">
                   <span className="h-3 rounded-r-[4px]" style={{ width: `${(x.songs / o.items[0].songs) * 80}%`, minWidth: 2, background: kindColor(x.kind) }} />
-                  <span className="shrink-0 tabular-nums text-[#9c9c9c]">
+                  <span className="shrink-0 tabular-nums text-muted">
                     {f.int(x.songs)}
                     {x.hours != null && x.hours >= 1 ? ` · ${f.int(x.hours)} h` : ''}
                   </span>
@@ -45,7 +46,7 @@ function Outputs({ o }) {
               </li>
             ))}
           </ul>
-          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#9c9c9c]">
+          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
             {o.kinds.map((k) => (
               <li key={k} className="flex items-center gap-1.5">
                 <span aria-hidden="true" className="h-2.5 w-2.5 rounded-[3px]" style={{ background: kindColor(k) }} />
@@ -55,12 +56,7 @@ function Outputs({ o }) {
           </ul>
         </Card>
         <Card title="Week by week" subtitle="Songs per week, by kind of output">
-          <PeriodBars
-            rows={o.byWeek}
-            series={o.kinds.filter((k) => KINDS[k]).map((k) => [k, kindLabel(k), kindColor(k)])}
-            caption="Songs per week by kind of output"
-            height="h-64"
-          />
+          <PeriodBars rows={o.byWeek} series={o.kinds.filter((k) => KINDS[k]).map((k) => [k, kindLabel(k), kindColor(k)])} caption="Songs per week by kind of output" height="h-64" />
         </Card>
       </div>
       <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -76,9 +72,9 @@ function Outputs({ o }) {
               {o.handoffs.map((h) => (
                 <li key={h.from + h.to} className="flex justify-between gap-3">
                   <span className="min-w-0 truncate">
-                    {h.from} <span className="text-[#9c9c9c]">→</span> {h.to}
+                    {h.from} <span className="text-muted">→</span> {h.to}
                   </span>
-                  <span className="shrink-0 tabular-nums text-[#9c9c9c]">{f.int(h.count)}×</span>
+                  <span className="shrink-0 tabular-nums text-muted">{f.int(h.count)}×</span>
                 </li>
               ))}
             </ul>
@@ -89,7 +85,7 @@ function Outputs({ o }) {
   );
 }
 
-function Buttons({ b }) {
+export function Buttons({ b }) {
   const [a, c] = b.devices.filter((d) => d.kind !== 'other');
   const line = (d) => `${d.label}: ${VERB[d.signature]} (${d.signaturePct}%)`;
   return (
@@ -100,14 +96,22 @@ function Buttons({ b }) {
         <StatTile label="Pauses" value={f.int(b.totals.pause ?? 0)} />
         {a && <StatTile label={`${a.label} is for`} value={VERB[a.signature]} note={c && c.signature !== a.signature ? `${c.label} is for ${VERB[c.signature]}` : `${a.signaturePct}% of its presses`} />}
       </div>
-      <Card title="What you press on each" subtitle={b.devices.filter((d) => d.kind !== 'other').slice(0, 3).map(line).join(' · ')} className="mt-3">
-        <MixBars rows={b.devices.map((d) => ({ label: d.label, total: d.total, parts: d.actions }))} keys={ACTIONS} caption="Button presses by device" />
+      <Card
+        title="What you press on each"
+        subtitle={b.devices
+          .filter((d) => d.kind !== 'other')
+          .slice(0, 3)
+          .map(line)
+          .join(' · ')}
+        className="mt-3"
+      >
+        <MixBars rows={b.devices.map((d) => ({ label: d.label, total: d.total, parts: d.actions }))} keys={actions()} caption="Button presses by device" />
       </Card>
     </Section>
   );
 }
 
-function Volume({ v }) {
+export function Volume({ v }) {
   const quiet = (h) => (h == null ? '' : f.hourLabel(h));
   return (
     <Section id="volume" title="Volume" subtitle="Every volume change on your phone, out of its 15 steps.">
@@ -140,7 +144,7 @@ function Volume({ v }) {
 
 const PART = { 'early morning': 'Early morning', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Night', 'late night': 'Late night' };
 
-function Daylists({ d }) {
+export function Daylists({ d }) {
   return (
     <Section id="daylists" title="Your daylists" subtitle={`Every daylist Spotify named for you, ${range(d.span)}.`}>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -157,7 +161,7 @@ function Daylists({ d }) {
           <ul className="flex flex-col gap-3 text-sm">
             {d.byDaypart.map((p) => (
               <li key={p.daypart}>
-                <p className="text-xs text-[#9c9c9c]">
+                <p className="text-xs text-muted">
                   {PART[p.daypart] ?? p.daypart} · {f.int(p.count)}
                 </p>
                 <p>{p.top.join(', ')}</p>
@@ -170,19 +174,19 @@ function Daylists({ d }) {
             {d.oneOfAKind.slice(0, 8).map((x) => (
               <li key={x.title} className="flex justify-between gap-3">
                 <span className="min-w-0">{x.title}</span>
-                <span className="shrink-0 text-xs tabular-nums text-[#9c9c9c]">{f.dateShort(x.date)}</span>
+                <span className="shrink-0 text-xs tabular-nums text-muted">{f.dateShort(x.date)}</span>
               </li>
             ))}
           </ul>
         </Card>
       </div>
-      <details className="mt-3 rounded-2xl border border-white/10 bg-[#191919] p-5">
-        <summary className="cursor-pointer text-sm font-semibold text-[#338ced] hover:underline">Every daylist name ({f.int(d.names.length)})</summary>
+      <details className="mt-3 rounded-2xl border border-strong/10 bg-surface p-5">
+        <summary className="cursor-pointer text-sm font-semibold text-link hover:underline">Every daylist name ({f.int(d.names.length)})</summary>
         <ul className="mt-4 flex flex-wrap gap-2">
           {d.names.map((x) => (
-            <li key={x.title} className="rounded-full border border-white/10 px-3 py-1 text-xs text-[#c4c4c4]">
+            <li key={x.title} className="rounded-full border border-strong/10 px-3 py-1 text-xs text-fg2">
               {x.title}
-              {x.count > 1 && <span className="ml-1.5 tabular-nums text-[#9c9c9c]">×{x.count}</span>}
+              {x.count > 1 && <span className="ml-1.5 tabular-nums text-muted">×{x.count}</span>}
             </li>
           ))}
         </ul>
@@ -191,7 +195,7 @@ function Daylists({ d }) {
   );
 }
 
-function Dj({ d }) {
+export function Dj({ d }) {
   const short = d.quotes.filter((q) => q.text.length <= 140);
   const long = d.quotes.find((q) => q.text.length > 140);
   return (
@@ -203,16 +207,16 @@ function Dj({ d }) {
       </div>
       <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {short.slice(-5).map((q) => (
-          <figure key={q.text} className="rounded-2xl border border-white/10 bg-[#191919] p-5">
+          <figure key={q.text} className="rounded-2xl border border-strong/10 bg-surface p-5">
             <blockquote className="font-display text-xl font-bold leading-snug text-pretty">“{q.text}”</blockquote>
-            <figcaption className="mt-3 text-xs text-[#9c9c9c]">
+            <figcaption className="mt-3 text-xs text-muted">
               {q.position === 'intro' ? 'Opening line' : 'Between songs'} · {f.dateShort(q.date)}
             </figcaption>
           </figure>
         ))}
         {long && (
           <Card title="How it introduces itself" subtitle={f.dateShort(long.date)}>
-            <p className="text-sm leading-relaxed text-pretty text-[#c4c4c4]">“{long.text}”</p>
+            <p className="text-sm leading-relaxed text-pretty text-fg2">“{long.text}”</p>
           </Card>
         )}
       </div>
@@ -220,7 +224,7 @@ function Dj({ d }) {
   );
 }
 
-function ReadAndWatch({ lyrics, canvas }) {
+export function ReadAndWatch({ lyrics, canvas }) {
   return (
     <Section id="lyrics" title="Lyrics and Canvas" subtitle="Songs you read along to, and the looping videos you watched.">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -241,7 +245,7 @@ function ReadAndWatch({ lyrics, canvas }) {
   );
 }
 
-function PodcastControls({ p }) {
+export function PodcastControls({ p }) {
   return (
     <Section id="podcast-controls" title="Podcast controls" subtitle={`Skip buttons since ${f.dateShort(p.span.first)}; speed changes over the whole log.`}>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -259,7 +263,7 @@ function PodcastControls({ p }) {
   );
 }
 
-function Saves({ v }) {
+export function Saves({ v }) {
   return (
     <Section id="saves" title="Where your saves came from" subtitle={`Songs you added to playlists, ${range(v.span)}.`}>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -283,35 +287,29 @@ function Saves({ v }) {
   );
 }
 
-export default function ThisFall({ tech }) {
-  const F = tech.fall;
+/** The chapter's opening section: a few headline numbers. */
+export function Intro({ F }) {
   const o = F.outputs;
   return (
-    <>
-      <Section id="fall" title={`Fall ${F.year}`} subtitle={`An extra chapter for ${F.year}, from Spotify's technical logs. They only keep about the last 90 days: ${f.dateShortYear(F.window.first)} – ${f.dateShortYear(F.window.last)}.`}>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {o?.items[0] && <StatTile label="Listened most through" value={o.items[0].label} />}
-          {F.volume && <StatTile label="Average volume" value={`${F.volume.avg}%`} />}
-          {F.buttons && <StatTile label="Buttons pressed" value={f.int(F.buttons.presses)} />}
-          {F.daylists && <StatTile label="Daylists" value={f.int(F.daylists.count)} note={F.daylists.terms[0] ? `mostly “${F.daylists.terms[0].term}”` : undefined} />}
-        </div>
-        {o?.items[0]?.top[0] && (
-          <Card className="mt-3">
-            <p className="text-sm text-[#9c9c9c]">The song of your {o.items[0].label}</p>
-            <div className="mt-3">
-              <SongList items={o.items[0].top.slice(0, 1)} value={(x) => `${f.int(x.count)} plays`} />
-            </div>
-          </Card>
-        )}
-      </Section>
-      {o && <Outputs o={o} />}
-      {F.buttons && <Buttons b={F.buttons} />}
-      {F.volume && <Volume v={F.volume} />}
-      {F.daylists && <Daylists d={F.daylists} />}
-      {F.dj && F.dj.quotes.length > 0 && <Dj d={F.dj} />}
-      {(F.lyrics || F.canvas) && <ReadAndWatch lyrics={F.lyrics} canvas={F.canvas} />}
-      {F.podcasts && <PodcastControls p={F.podcasts} />}
-      {F.saves && <Saves v={F.saves} />}
-    </>
+    <Section
+      id="fall"
+      title={`Fall ${F.year}`}
+      subtitle={`An extra chapter for ${F.year}, from Spotify's technical logs. They only keep about the last 90 days: ${f.dateShortYear(F.window.first)} – ${f.dateShortYear(F.window.last)}.`}
+    >
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {o?.items[0] && <StatTile label="Listened most through" value={o.items[0].label} />}
+        {F.volume && <StatTile label="Average volume" value={`${F.volume.avg}%`} />}
+        {F.buttons && <StatTile label="Buttons pressed" value={f.int(F.buttons.presses)} />}
+        {F.daylists && <StatTile label="Daylists" value={f.int(F.daylists.count)} note={F.daylists.terms[0] ? `mostly “${F.daylists.terms[0].term}”` : undefined} />}
+      </div>
+      {o?.items[0]?.top[0] && (
+        <Card className="mt-3">
+          <p className="text-sm text-muted">The song of your {o.items[0].label}</p>
+          <div className="mt-3">
+            <SongList items={o.items[0].top.slice(0, 1)} value={(x) => `${f.int(x.count)} plays`} />
+          </div>
+        </Card>
+      )}
+    </Section>
   );
 }

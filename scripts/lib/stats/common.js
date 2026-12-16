@@ -17,7 +17,7 @@ export const describe = (p) =>
 export function topItems(plays, n = 10, { minCount = 1 } = {}) {
   const m = new Map();
   for (const p of plays) {
-    if (p.unknown) continue;
+    if (p.unknown || p.hidden) continue; // hidden songs (data/hidden.local.json) are never named
     let e = m.get(p.trackKey);
     if (!e) m.set(p.trackKey, (e = { key: p.trackKey, ...describe(p), count: 0, ms: 0 }));
     e.uri ??= p.kind === 'episode' ? p.episodeUri : p.trackUri;

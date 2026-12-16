@@ -54,7 +54,7 @@ function Sparkline({ values, bin, color, w = 120, h = 28 }) {
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" className="block">
       <path d={d} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" />
-      {bin != null && <circle cx={X(bin)} cy={Y(values[bin])} r="3" fill={T.text} stroke="#0b0b0b" strokeWidth="1" />}
+      {bin != null && <circle cx={X(bin)} cy={Y(values[bin])} r="3" fill={T.text} stroke={T.page} strokeWidth="1" />}
     </svg>
   );
 }
@@ -124,7 +124,7 @@ export function RiverChart({ data, topN = 25, offset = 'wiggle', curve = 'basis'
       <span className="flex flex-col gap-1.5">
         <span className="flex items-center gap-2">
           <Art kind="artists" item={{ k: s.k, name: s.n }} small round className="h-6 w-6 shrink-0" />
-          <span className="max-w-48 truncate font-semibold text-[#efefef]">{s.n}</span>
+          <span className="max-w-48 truncate font-semibold text-fg">{s.n}</span>
         </span>
         <span>
           {f.int(s.total)} min in total · {binText(data, b)}: {f.one(s.values[b])} min
@@ -374,8 +374,8 @@ function Row({ item, onPick, children }) {
     <>
       <Art kind="artists" item={{ k: item.k, name: item.n }} small round className="h-10 w-10 shrink-0" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold text-[#efefef]">{item.n}</span>
-        <span className="block text-xs text-pretty text-[#9c9c9c]">{children}</span>
+        <span className="block truncate font-semibold text-fg">{item.n}</span>
+        <span className="block text-xs text-pretty text-muted">{children}</span>
       </span>
     </>
   );
@@ -406,7 +406,7 @@ function Insights({ data, onPick }) {
     <ol className="flex flex-col gap-4">
       {rows.map((r) => (
         <li key={r.id}>
-          <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[#9c9c9c]">{r.title}</h4>
+          <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted">{r.title}</h4>
           <Row item={r.item} onPick={onPick}>
             {r.text}
           </Row>

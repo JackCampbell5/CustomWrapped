@@ -15,7 +15,7 @@ export class VizBoundary extends Component {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <p role="alert" className="rounded-xl bg-white/[0.04] p-4 text-sm text-[#9c9c9c]">
+      <p role="alert" className="rounded-xl bg-strong/[0.04] p-4 text-sm text-muted">
         This visualization couldn&rsquo;t be drawn. The rest of the page still works; details are in the browser console.
       </p>
     );
@@ -50,8 +50,8 @@ export default function VizFrame({ id, headline, sub, insight, legend, controls,
       <Deferred height={height}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="font-display text-3xl font-extrabold text-balance text-[#efefef] @3xl:text-4xl">{headline}</p>
-            {sub && <p className="mt-1 text-sm text-pretty text-[#9c9c9c]">{sub}</p>}
+            <p className="font-display text-3xl font-extrabold text-balance text-fg @3xl:text-4xl">{headline}</p>
+            {sub && <p className="mt-1 text-sm text-pretty text-muted">{sub}</p>}
           </div>
           {controls && <div className="shrink-0">{controls}</div>}
         </div>
@@ -59,13 +59,13 @@ export default function VizFrame({ id, headline, sub, insight, legend, controls,
           <div className="min-w-0">
             {children}
             {legend && (
-              <details className="mt-3 text-sm text-[#9c9c9c]">
-                <summary className="cursor-pointer select-none hover:text-[#efefef]">How to read this</summary>
+              <details className="mt-3 text-sm text-muted">
+                <summary className="cursor-pointer select-none hover:text-fg">How to read this</summary>
                 <div className="mt-2 text-pretty">{legend}</div>
               </details>
             )}
           </div>
-          {insight && <aside data-placement={insightPlacement} className={`flex flex-col gap-4 rounded-xl bg-white/[0.04] p-4 text-sm text-[#9c9c9c] ${below ? '' : 'self-start'}`}>{insight}</aside>}
+          {insight && <aside data-placement={insightPlacement} className={`flex flex-col gap-4 rounded-xl bg-strong/[0.04] p-4 text-sm text-muted ${below ? '' : 'self-start'}`}>{insight}</aside>}
         </div>
         {table && (
           <TableView

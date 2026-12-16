@@ -4,6 +4,7 @@ A local, private, custom year-in-review built from a Spotify data export. Vite +
 
 - **Story mode:** full-screen animated slides (about 30, depending on your data) ending in a summary card.
 - **Explore mode:** one page per year (and All time), with a side menu of 8 pages (a slide-in menu on phones): **Overview** (headline numbers plus a preview card for every page), **Over the years** (your history on All time, plus year vs. year), **Top music** (top 50s and your sound), **Habits & quirks**, **How & where** (how you listen and places), **Podcasts**, **Search** and **Your account**, plus **This fall** and **Behind the scenes** if you build the optional technical logs (see below). Each page has its own link, e.g. `#/explore/2024/habits`; old links like `#/explore/2024/places` still work and jump to that section. Pages hide themselves when there's no data for them.
+- **My picks:** press **Pin** beside any section's title to add it to a **My picks** page, which appears in the menu once something is pinned. Under **Edit order** you can drag (or use the arrow buttons) to reorder, and either let each pick follow the year picker or lock it to one year or All time, so one page can mix years. Picks are kept in your browser; while `npm run dev` is running, **Save to project** writes them to `src/picks.json` to commit (a built site offers a download instead). Sections are listed in `src/explore/sections.jsx`.
 - Works with the **Account data** export (last ~12 months) today, and the **Extended streaming history** (lifetime) when it arrives. No code changes needed.
 
 ## Privacy first
@@ -17,7 +18,7 @@ Your listening data and API keys never leave your machine and are never committe
 
 ### Pre-commit safety hook
 
-`.githooks/pre-commit` blocks any commit that stages `data/raw/`, `data/cache/`, `src/generated/`, `public/data/`, `.env` files (except `.env.example`), `StreamingHistory*`, `Streaming_History*`, `*.zip`, or content that looks like a Spotify client secret or token. Enable it once per clone:
+`.githooks/pre-commit` blocks any commit that stages `data/raw/`, `data/cache/`, `src/generated/`, `public/data/`, `data/hidden.local.json`, `.env` files (except `.env.example`), `StreamingHistory*`, `Streaming_History*`, `*.zip`, or content that looks like a Spotify client secret or token. Enable it once per clone:
 
 ```sh
 git config core.hooksPath .githooks
@@ -63,7 +64,9 @@ Without keys everything still works, using generated gradient art.
 
 The script tries Client Credentials first. If Spotify answers 403, it falls back to a one-time browser login (Authorization Code + PKCE) and caches the refresh token in `data/cache/`.
 
-It enriches only what the UI shows: top 100 tracks and artists, top 50 albums, top 20 shows per year, and every track a slide mentions. It uses single-item endpoints and limit-10 searches, waits on 429s, and caches every response in `data/cache/spotify.json`, so **re-runs make zero API calls**. As of 2026, new apps usually get no artist genres, so genre slides hide themselves.
+It enriches only what the UI shows: top 100 tracks and artists, top 50 albums, top 20 shows per year, and every track a slide mentions. It uses single-item endpoints and limit-10 searches, waits on 429s, and caches every response in `data/cache/spotify.json`, so **re-runs make zero API calls** once everything is fetched.
+
+It goes slowly on purpose: 1 request per second, at most 200 per run (`npm run build:data -- --max-calls 50` to change that), and it prints each call. Spotify locks out apps that send long bursts, sometimes for a whole day, so if there's more to fetch, just run the build again later and it continues where it stopped. If Spotify does ask for a wait longer than 5 minutes, the build stops calling and uses the cache. As of 2026, new apps usually get no artist genres, so genre slides hide themselves.
 
 ### 3. Build the stats and run
 
@@ -71,6 +74,18 @@ It enriches only what the UI shows: top 100 tracks and artists, top 50 albums, t
 npm run build:data      # data/raw -> src/generated/*.json (+ enrichment if keys exist)
 npm run dev             # open the printed URL
 ```
+
+### Hiding songs
+
+To keep a song's name out of everything, list it in `data/hidden.local.json` (gitignored) and re-run `npm run build:data` (and `npm run build:techlog` if you use it):
+
+```json
+[
+  { "artist": "Some Artist", "track": "Some Song" }
+]
+```
+
+Its plays still count everywhere a name isn't shown (total minutes and streams, streaks, sessions, and its artist's minutes and rank), but it never appears in a top list, story slide, record, "on this day", the vinyl, clock or garden, Explore search, or the Spotify lookups, and the next song moves up. One-off mentions such as milestones and "first heard with …" keep the date and artist and drop the song. A hidden single (album titled like the song) is also left out of top albums. Matching ignores case, accents and spacing but needs the exact title, so a remix or live version needs its own entry. The build prints how many entries matched and warns about any that didn't. Searches are left as they are. Code: `scripts/lib/hidden.js`.
 
 ## Adding the Extended streaming history later
 
@@ -97,9 +112,9 @@ This is a separate step on purpose. It writes only `techlog.json` and leaves eve
 With it, two pages appear:
 
 - **This fall** (only in the year the logs cover, plus 3 story slides before the summary): the headphones, speakers and car each song ended on, with each one's top songs; what you press on each device ("your Buds are for pausing"); volume by hour and by step; every daylist name and its words; what the AI DJ said to you; lyrics and Canvas favorites; podcast skip and speed controls; where your saves came from.
-- **Behind the scenes** (that year and All time): data used per week (Wi-Fi, cellular, from storage) and streaming quality; Release Radar, DJ and daylist graded (new to you? played afterwards?); On Repeat snapshot by snapshot; how shuffle orders a real playlist and whether it's fair; notifications; the time zone your phone was in each day (catches trips Places can't, inside one country); your devices, playback settings, connection, and the speakers and TVs Spotify spotted.
+- **Behind the scenes** (that year and All time): data used per week (Wi-Fi, cellular, from storage) and streaming quality; Release Radar, DJ and daylist graded (new to you? played afterwards?); On Repeat snapshot by snapshot; how shuffle orders a real playlist and whether it's fair; notifications; the time zone your phone was in each day (catches trips Places can't, inside one country); **Spotify's radar**, two slide-shaped graphics of what the app logged around you (Wi-Fi devices and nearby Spotify users by how often they were logged; every Bluetooth device by signal strength, sized by how often it was seen), each with a "Highlight devices" toggle for detail cards and a "Save image" button that exports a 3200×1800 PNG of exactly what's shown; your devices, playback settings, connection, and the speakers and TVs Spotify spotted.
 
-Privacy: `scripts/lib/techlog/load.js` opens only the event types it lists (about 25 of 200+), and keeps only the listed fields from each. Bluetooth MAC addresses, IP hashes, tokens, share links and the BLE scans of people's devices near you are never read. Code: `scripts/lib/techlog/`.
+Privacy: `scripts/lib/techlog/load.js` opens only the event types it lists (27 of 200+), and keeps only the listed fields from each. Your own Bluetooth MAC addresses, IP hashes, sign-in tokens and share links are never read. For the radar, nearby devices (Bluetooth scans, Wi-Fi speakers and TVs, other people's Spotify Jam broadcasts) keep an id or token only while building, to tell one device from another; `scripts/lib/techlog/radar.js` writes out anonymous points (time of day, how often, signal strength, a type label) and never the id itself, which `tests/techlog.test.js` checks. Code: `scripts/lib/techlog/`.
 
 ## Commands
 
@@ -111,6 +126,7 @@ Privacy: `scripts/lib/techlog/load.js` opens only the event types it lists (abou
 | `npm run dev` | Start the app |
 | `npm test` | Run the Vitest suites (fixtures only, no network) |
 | `npm run build` | Production build into `dist/` (contains your stats: keep it private) |
+| `npm run build:share` | One self-contained `dist-share/index.html` that opens by double-click (contains your stats: share it privately) |
 
 ## How it works
 

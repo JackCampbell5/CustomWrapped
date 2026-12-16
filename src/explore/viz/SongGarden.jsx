@@ -11,7 +11,7 @@ import { colorFor } from '../../lib/color.js';
 import * as f from '../../lib/format.js';
 import { gradientHues, hash } from '../../lib/hash.js';
 import { usePrefersReducedMotion } from '../../lib/motion.js';
-import { BAND, T } from '../theme.js';
+import { BAND, DARK, T } from '../theme.js';
 import { Empty, Segmented, useTip } from '../ui.jsx';
 import VizFrame from './VizFrame.jsx';
 
@@ -139,9 +139,9 @@ export const FlowerMark = memo(function FlowerMark({ fl, maxima, g, id, src, dir
       </defs>
       <g id={id} style={fl.wilted ? { filter: 'grayscale(1)' } : undefined}>
         {part !== 'head' && <path d={stemD} fill="none" stroke={STEM} strokeWidth={Math.max(1.5, g.cellW * 0.022)} strokeLinecap="round" />}
-        {leaf && <path d={leaf} fill={LEAF} stroke={T.page} strokeWidth="0.75" />}
+        {leaf && <path d={leaf} fill={LEAF} stroke={DARK.page} strokeWidth="0.75" />}
         <g transform={`translate(${hx.toFixed(1)} ${hy.toFixed(1)}) rotate(${fl.wilted ? sway * 38 : 0})`}>
-          <path d={petalsPath(fl.petals, maxP, core, g)} fill={color} fillOpacity={fl.wilted ? 0.55 : 1} stroke={T.page} strokeWidth="0.75" strokeLinejoin="round" />
+          <path d={petalsPath(fl.petals, maxP, core, g)} fill={color} fillOpacity={fl.wilted ? 0.55 : 1} stroke={DARK.page} strokeWidth="0.75" strokeLinejoin="round" />
           <circle r={core} fill={`url(#${id}-lg)`} />
           <circle r={core} fill={`url(#${id}-rg)`} />
           {src && <image href={src} x={-core} y={-core} width={core * 2} height={core * 2} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${id}-cp)`} referrerPolicy="no-referrer" />}
@@ -317,7 +317,7 @@ function PetalBars({ fl, labels, color }) {
       {fl.petals.map((c, i) => (
         <span key={i} className="flex w-3 flex-col items-center gap-0.5">
           <span className="block w-full rounded-sm" style={{ height: Math.max(2, (c / max) * 28), background: color, opacity: c ? 1 : 0.3 }} />
-          <span className="text-[9px] leading-none text-[#9c9c9c]">{label(labels[i] ?? '')}</span>
+          <span className="text-[9px] leading-none text-muted">{label(labels[i] ?? '')}</span>
         </span>
       ))}
     </span>
@@ -429,7 +429,7 @@ export function GardenChart({ data, count = 50, sort = 'first', columns, petalSc
         <span className="flex items-center gap-2">
           <Art kind="tracks" item={{ k: fl.k, name: fl.n, artist: fl.a }} small className="h-9 w-9 shrink-0 rounded" />
           <span className="min-w-0">
-            <span className="block truncate font-semibold text-[#efefef]">{fl.n}</span>
+            <span className="block truncate font-semibold text-fg">{fl.n}</span>
             <span className="block truncate text-xs">{fl.a}</span>
           </span>
         </span>
@@ -533,6 +533,8 @@ export function GardenChart({ data, count = 50, sort = 'first', columns, petalSc
         </defs>
 
         <g aria-hidden="true" pointerEvents="none" clipPath={`url(#${uid}bedclip)`}>
+          {/* The garden is a night scene in both color schemes: its own dark backdrop (invisible on the dark page). */}
+          <rect x="0" y="0" width={W} height={H} fill={DARK.page} />
           <rect x="0" y="0" width={W} height={H} fill={`url(#${uid}sky)`} />
           <path d={bed.soil} fill={`url(#${uid}soil)`} />
           <path d={bed.specks} stroke="#6b5640" strokeOpacity="0.45" strokeWidth="1.5" strokeLinecap="round" fill="none" />
@@ -569,7 +571,7 @@ export function GardenChart({ data, count = 50, sort = 'first', columns, petalSc
         )}
 
         {labelsOn && (
-          <g aria-hidden="true" pointerEvents="none" fontSize="10" textAnchor="middle" fill={T.text2}>
+          <g aria-hidden="true" pointerEvents="none" fontSize="10" textAnchor="middle" fill={DARK.text2}>
             {rowIds[front].map((i) => {
               const fl = items[i];
               const chars = Math.max(3, Math.floor(W / lay.perRow / 5.2));
@@ -668,8 +670,8 @@ function Row({ item, onPick, children }) {
     <>
       <Art kind="tracks" item={{ k: item.k, name: item.n, artist: item.a }} small className="h-10 w-10 shrink-0 rounded" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold text-[#efefef]">{item.n}</span>
-        <span className="block text-xs text-pretty text-[#9c9c9c]">{children}</span>
+        <span className="block truncate font-semibold text-fg">{item.n}</span>
+        <span className="block text-xs text-pretty text-muted">{children}</span>
       </span>
     </>
   );
@@ -689,7 +691,7 @@ function Insights({ data, onPick, row }) {
     <ol className={row ? 'grid gap-4 @2xl:grid-cols-3' : 'flex flex-col gap-4'}>
       {ins.oldest && (
         <li>
-          <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[#9c9c9c]">Oldest friend</h4>
+          <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted">Oldest friend</h4>
           <Row item={ins.oldest} onPick={onPick}>
             Known for {knownText(ins.oldest.knownDays)}, since {f.dateMed(ins.oldest.firstEver)}
           </Row>
@@ -697,19 +699,19 @@ function Insights({ data, onPick, row }) {
       )}
       {ins.mostSkipped && (
         <li>
-          <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[#9c9c9c]">Most skipped, still a favorite</h4>
+          <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted">Most skipped, still a favorite</h4>
           <Row item={ins.mostSkipped} onPick={onPick}>
             Skipped {Math.round(ins.mostSkipped.skipRate * 100)}% of {f.int(ins.mostSkipped.plays)} plays
           </Row>
         </li>
       )}
       <li>
-        <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[#9c9c9c]">What they lean toward</h4>
+        <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted">What they lean toward</h4>
         <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
           {BANDS.map((b) => (
             <li key={b} className="flex items-center gap-2">
               <span aria-hidden="true" className="inline-block h-3 w-3 shrink-0 rounded-full" style={{ background: BAND[b] }} />
-              <span className="text-[#efefef] tabular-nums">{bands[b] ?? 0}</span> {b === 'any' ? 'no lean' : BAND_TEXT[b].label.toLowerCase()}
+              <span className="text-fg tabular-nums">{bands[b] ?? 0}</span> {b === 'any' ? 'no lean' : BAND_TEXT[b].label.toLowerCase()}
             </li>
           ))}
         </ul>
@@ -766,7 +768,7 @@ function Legend({ data }) {
         {BANDS.map((b) => (
           <li key={b} className="flex items-center gap-2">
             <span aria-hidden="true" className="inline-block h-3.5 w-3.5 rounded-full" style={{ background: BAND[b] }} />
-            <span className="text-[#efefef]">{BAND_TEXT[b].label}</span> {BAND_TEXT[b].range}
+            <span className="text-fg">{BAND_TEXT[b].label}</span> {BAND_TEXT[b].range}
           </li>
         ))}
       </ul>

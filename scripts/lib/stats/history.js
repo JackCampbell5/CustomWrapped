@@ -20,6 +20,8 @@ const SEASON_MIN = { streams: 12, share: 0.7, years: 2 };
 const WINDOW_DAYS = 365;
 
 const describeTrack = (p) => ({ name: p.track, artist: p.artist, uri: p.trackUri });
+/** A one-off mention of a specific play (a milestone): a hidden song keeps only its artist. */
+const describePlay = (p) => (p.hidden ? { artist: p.artist } : describeTrack(p));
 
 /**
  * @param {import('../adapters.js').Play[]} plays  all plays, sorted by time
@@ -29,6 +31,8 @@ export function computeHistory(plays, { globals }) {
   const music = plays.filter((p) => p.kind === 'track' && !p.unknown);
   const streams = music.filter(isStream);
   if (!streams.length) return null;
+  // Hidden songs (data/hidden.local.json) count in every total but never appear by name.
+  const namedStreams = streams.filter((p) => !p.hidden);
   const lastDate = plays.at(-1).date;
 
   // ---------------------------------------------------------------- per-year timeline
@@ -43,6 +47,7 @@ export function computeHistory(plays, { globals }) {
     y.artists.set(p.artistKey, a);
     if (isStream(p)) {
       y.streams++;
+      if (p.hidden) continue;
       const t = y.tracks.get(p.trackKey) ?? { key: p.trackKey, ...describeTrack(p), plays: 0 };
       t.plays++;
       y.tracks.set(p.trackKey, t);
@@ -115,7 +120,7 @@ export function computeHistory(plays, { globals }) {
 
   // ---------------------------------------------------------------- comebacks
   const dates = new Map();
-  for (const p of streams) {
+  for (const p of namedStreams) {
     if (!dates.has(p.trackKey)) dates.set(p.trackKey, { ...describeTrack(p), d: [] });
     dates.get(p.trackKey).d.push(p.date);
   }
@@ -140,14 +145,14 @@ export function computeHistory(plays, { globals }) {
   for (let n = 200_000; n <= streams.length; n += 50_000) streamTargets.push(n);
   for (const n of streamTargets) {
     const p = streams[n - 1];
-    if (p) milestones.push({ kind: 'streams', n, date: p.date, ...describeTrack(p) });
+    if (p) milestones.push({ kind: 'streams', n, date: p.date, ...describePlay(p) });
   }
   let acc = 0;
   let mi = 0;
   for (const p of music) {
     acc += p.msPlayed;
     while (mi < MINUTE_MILESTONES.length && acc >= MINUTE_MILESTONES[mi] * 60_000) {
-      milestones.push({ kind: 'minutes', n: MINUTE_MILESTONES[mi], date: p.date, ...describeTrack(p) });
+      milestones.push({ kind: 'minutes', n: MINUTE_MILESTONES[mi], date: p.date, ...describePlay(p) });
       mi++;
     }
   }
@@ -164,7 +169,7 @@ export function computeHistory(plays, { globals }) {
 
   // ---------------------------------------------------------------- on this day: the top song of each date, every year
   const byDate = new Map();
-  for (const p of streams) {
+  for (const p of namedStreams) {
     const m = byDate.get(p.date) ?? new Map();
     const t = m.get(p.trackKey) ?? { ...describeTrack(p), plays: 0 };
     t.plays++;
@@ -180,7 +185,7 @@ export function computeHistory(plays, { globals }) {
   // ---------------------------------------------------------------- seasonal songs
   const seasonal = SEASONS.map((season) => {
     const stats = new Map();
-    for (const p of streams) {
+    for (const p of namedStreams) {
       const e = stats.get(p.trackKey) ?? { key: p.trackKey, ...describeTrack(p), total: 0, inSeason: 0, years: new Set() };
       e.total++;
       if (season.test(p.month, +p.date.slice(8, 10))) {

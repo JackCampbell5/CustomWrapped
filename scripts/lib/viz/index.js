@@ -15,13 +15,14 @@
 //   scopes  [{ id: '2024' | ... | 'all', year?: number, plays }] - exactly the visible scopes in outputs.index.scopes
 //   outputs the buildOutputs() result ({ index, stats, lookup, history })
 import { scopeSlices } from '../pipeline.js';
+import ads from './ads.js';
 import clock from './clock.js';
 import garden from './garden.js';
 import river from './river.js';
 import vinyl from './vinyl.js';
 
 /** @type {({ id: string, perScope?: false, build: (ctx: { plays: any[], scopes: { id: string, year?: number, plays: any[] }[], outputs: any }) => any } | { id: string, perScope: true, build: (ctx: { scope: { id: string, year?: number }, plays: any[], outputs: any, allPlays?: any[] }) => any })[]} */
-export const VIZ = [clock, river, vinyl, garden];
+export const VIZ = [clock, river, vinyl, garden, ads];
 
 /**
  * @param {{ plays: any[] }} prepared  preparePlays() result

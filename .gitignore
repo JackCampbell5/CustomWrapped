@@ -4,6 +4,7 @@ data/cache/
 src/generated/
 public/data/
 data/devices.local.json
+data/hidden.local.json
 *.zip
 **/StreamingHistory*.json
 **/Streaming_History*.json
@@ -19,6 +20,7 @@ data/devices.local.json
 # Standard
 node_modules/
 dist/
+dist-share/
 .DS_Store
 .claude/settings.local.json
 

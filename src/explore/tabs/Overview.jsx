@@ -16,8 +16,8 @@ function Doorway({ title, to, go, className = '', children }) {
   return (
     <Card className={`flex flex-col ${className}`}>
       <div className="mb-4 flex items-baseline justify-between gap-3">
-        <h3 className="text-base font-semibold text-[#efefef]">{title}</h3>
-        <button onClick={() => go(to)} className="shrink-0 text-sm font-semibold text-[#338ced] hover:underline">
+        <h3 className="text-base font-semibold text-fg">{title}</h3>
+        <button onClick={() => go(to)} className="shrink-0 text-sm font-semibold text-link hover:underline">
           See all →
         </button>
       </div>
@@ -29,7 +29,7 @@ function Doorway({ title, to, go, className = '', children }) {
 const Fact = ({ value, label }) => (
   <div>
     <p className="text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
-    <p className="text-xs text-[#9c9c9c]">{label}</p>
+    <p className="text-xs text-muted">{label}</p>
   </div>
 );
 
@@ -38,13 +38,13 @@ function MiniList({ items, kind, value }) {
     <ol className="flex flex-col gap-2">
       {items.slice(0, 5).map((x, i) => (
         <li key={x.key ?? i} className="flex items-center gap-3 text-sm">
-          <span className="w-4 text-right tabular-nums text-[#9c9c9c]">{i + 1}</span>
+          <span className="w-4 text-right tabular-nums text-muted">{i + 1}</span>
           <Art kind={kind} item={x} small round={kind === 'artists'} className="h-8 w-8 shrink-0 rounded" />
           <span className="min-w-0 flex-1">
             <span className="block truncate">{x.name}</span>
-            {x.artist && <span className="block truncate text-xs text-[#9c9c9c]">{x.artist}</span>}
+            {x.artist && <span className="block truncate text-xs text-muted">{x.artist}</span>}
           </span>
-          <span className="shrink-0 text-xs tabular-nums text-[#9c9c9c]">{value(x)}</span>
+          <span className="shrink-0 text-xs tabular-nums text-muted">{value(x)}</span>
         </li>
       ))}
     </ol>
@@ -60,18 +60,18 @@ function AllTimeHero({ s, hist, yearsCount }) {
   return (
     <section aria-labelledby="hero-h" className="flex flex-col gap-3">
       <Card>
-        <h2 id="hero-h" tabIndex={-1} className="text-sm font-semibold uppercase tracking-wider text-[#9c9c9c] focus:outline-none">
+        <h2 id="hero-h" tabIndex={-1} className="text-sm font-semibold uppercase tracking-wider text-muted focus:outline-none">
           Your whole history · {f.coverageNote(s.coverage, 'all')}
         </h2>
         <div className="mt-2 flex flex-wrap items-end gap-x-10 gap-y-2">
           <p>
             <span className="block font-display text-6xl font-extrabold tracking-tight tabular-nums sm:text-7xl">{f.int(t.minutes)}</span>
-            <span className="text-lg text-[#9c9c9c]">minutes of music · about {f.int(t.days)} days</span>
+            <span className="text-lg text-muted">minutes of music · about {f.int(t.days)} days</span>
           </p>
           {spanYears && (
             <p>
               <span className="block font-display text-6xl font-extrabold tracking-tight tabular-nums sm:text-7xl">{f.one(spanYears)}</span>
-              <span className="text-lg text-[#9c9c9c]">years of listening</span>
+              <span className="text-lg text-muted">years of listening</span>
             </p>
           )}
         </div>
@@ -82,15 +82,15 @@ function AllTimeHero({ s, hist, yearsCount }) {
           <Fact value={f.int(s.habits.activeDays)} label={`active days over ${yearsCount} years`} />
         </div>
         {(first || biggest) && (
-          <p className="mt-6 text-sm text-pretty text-[#9c9c9c]">
+          <p className="mt-6 text-sm text-pretty text-muted">
             {first && (
               <>
-                Your very first song on Spotify: <span className="text-[#efefef]">{first.name}</span> by {first.artist}, {f.dateMed(first.date)}.{' '}
+                Your very first song on Spotify: {first.name ? <span className="text-fg">{first.name}</span> : 'a song'} by {first.artist}, {f.dateMed(first.date)}.{' '}
               </>
             )}
             {biggest && biggest.n > 1 && (
               <>
-                Stream number {f.int(biggest.n)} was <span className="text-[#efefef]">{biggest.name}</span> on {f.dateMed(biggest.date)}.
+                Stream number {f.int(biggest.n)} was {biggest.name ? <span className="text-fg">{biggest.name}</span> : `a song by ${biggest.artist}`} on {f.dateMed(biggest.date)}.
               </>
             )}
           </p>
@@ -103,11 +103,11 @@ function AllTimeHero({ s, hist, yearsCount }) {
               const a = y.topArtists[0];
               return (
                 <li key={y.year}>
-                  <a href={hrefFor('explore', String(y.year))} className="flex h-full flex-col items-center rounded-xl p-2 text-center transition-colors hover:bg-white/5">
-                    <span className="text-sm font-semibold tabular-nums text-[#9c9c9c]">{y.year}</span>
+                  <a href={hrefFor('explore', String(y.year))} className="flex h-full flex-col items-center rounded-xl p-2 text-center transition-colors hover:bg-strong/5">
+                    <span className="text-sm font-semibold tabular-nums text-muted">{y.year}</span>
                     {a && <Art kind="artists" item={a} small round priority={i === hist.timeline.length - 1} className="mt-2 h-16 w-16" />}
                     <span className="mt-2 line-clamp-2 text-sm font-semibold">{a?.name ?? '-'}</span>
-                    <span className="text-xs tabular-nums text-[#9c9c9c]">{f.compact(y.minutes)} min</span>
+                    <span className="text-xs tabular-nums text-muted">{f.compact(y.minutes)} min</span>
                   </a>
                 </li>
               );
@@ -154,11 +154,11 @@ export default function Overview({ s, index, tech, go }) {
       ) : (
         <section aria-labelledby="hero-h" className="grid gap-3 lg:grid-cols-[1.4fr_1fr]">
           <Card>
-            <h2 id="hero-h" tabIndex={-1} className="text-sm font-semibold uppercase tracking-wider text-[#9c9c9c] focus:outline-none">
+            <h2 id="hero-h" tabIndex={-1} className="text-sm font-semibold uppercase tracking-wider text-muted focus:outline-none">
               {isAll ? `Your whole history · ${f.coverageNote(s.coverage, 'all')}` : `${s.year} in sound`}
             </h2>
             <p className="mt-2 font-display text-6xl font-extrabold tracking-tight tabular-nums sm:text-7xl">{f.int(t.minutes)}</p>
-            <p className="text-lg text-[#9c9c9c]">minutes of music · about {f.one(t.days)} days</p>
+            <p className="text-lg text-muted">minutes of music · about {f.one(t.days)} days</p>
             <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
               <Fact value={f.compact(t.streams)} label="streams" />
               <Fact value={f.int(t.uniqueArtists)} label="artists" />
@@ -169,13 +169,13 @@ export default function Overview({ s, index, tech, go }) {
           {s.topArtist && (
             <Card className="flex flex-col items-center justify-center text-center">
               <Art kind="artists" item={s.topArtist} round priority className="h-32 w-32" />
-              <p className="mt-4 text-sm text-[#9c9c9c]">#1 artist</p>
+              <p className="mt-4 text-sm text-muted">#1 artist</p>
               <p className="text-3xl font-bold">{s.topArtist.name}</p>
-              <p className="mt-1 text-sm text-[#9c9c9c]">
+              <p className="mt-1 text-sm text-muted">
                 {f.int(s.topArtist.minutes)} min · {s.topArtist.pctOfListening}% of your listening
                 {s.topArtist.peakMonth ? ` · peaked ${f.monthYear(s.topArtist.peakMonth.month)}` : ''}
               </p>
-              <p className="mt-3 max-w-xs text-xs text-[#9c9c9c]">
+              <p className="mt-3 max-w-xs text-xs text-muted">
                 Playful estimate: top {s.topArtist.funPercentile}% of {s.topArtist.name} fans. <em>Made-up math, not Spotify data.</em>
               </p>
             </Card>
@@ -191,8 +191,8 @@ export default function Overview({ s, index, tech, go }) {
               {hist.rising[0] && <Fact value={hist.rising[0].name} label="rising fastest this year" />}
             </div>
             {comeback && (
-              <p className="mt-4 text-sm text-pretty text-[#9c9c9c]">
-                Biggest comeback: <span className="text-[#efefef]">{comeback.name}</span> by {comeback.artist}, back after {f.one(comeback.gapDays / 365.25)} years.
+              <p className="mt-4 text-sm text-pretty text-muted">
+                Biggest comeback: <span className="text-fg">{comeback.name}</span> by {comeback.artist}, back after {f.one(comeback.gapDays / 365.25)} years.
               </p>
             )}
           </Doorway>
@@ -206,7 +206,7 @@ export default function Overview({ s, index, tech, go }) {
 
         <Doorway title="Habits" to="habits" go={go}>
           <p className="text-2xl font-semibold">{PERSONAS[h.persona.peak]?.name ?? 'Listener'}</p>
-          <p className="text-sm text-[#9c9c9c]">Center of your listening day: {centerClock(h.persona.centerHour)}</p>
+          <p className="text-sm text-muted">Center of your listening day: {centerClock(h.persona.centerHour)}</p>
           <div className="mt-4 grid grid-cols-2 gap-4">
             {h.longestStreak && <Fact value={`${f.int(h.longestStreak.days)} days`} label="longest streak" />}
             {h.busiestDay && <Fact value={`${f.int(h.busiestDay.minutes)} min`} label={`busiest day · ${f.dateShortYear(h.busiestDay.date)}`} />}
@@ -223,15 +223,15 @@ export default function Overview({ s, index, tech, go }) {
               <Art kind="tracks" item={ob} small className="h-12 w-12 shrink-0 rounded" />
               <p className="min-w-0 text-sm">
                 <span className="block truncate font-semibold">{ob.name}</span>
-                <span className="block text-[#9c9c9c]">
+                <span className="block text-muted">
                   {ob.plays} plays in one day · {f.dateShortYear(ob.date)}
                 </span>
               </p>
             </div>
           )}
           {rep && (
-            <p className="mt-4 text-sm text-[#9c9c9c]">
-              Most on repeat: <span className="text-[#efefef]">{rep.name}</span>, {rep.run} times in a row.
+            <p className="mt-4 text-sm text-muted">
+              Most on repeat: <span className="text-fg">{rep.name}</span>, {rep.run} times in a row.
             </p>
           )}
         </Doorway>
@@ -251,8 +251,8 @@ export default function Overview({ s, index, tech, go }) {
           <Doorway title="Places" to="places" go={go}>
             <Fact value={trip.name} label={`${P.trips.length > 1 ? `latest of ${P.trips.length} trips · ` : ''}${f.plural(trip.days, 'day')}, ${f.dateShortYear(trip.start)}`} />
             {trip.topTracks[0] && (
-              <p className="mt-4 text-sm text-[#9c9c9c]">
-                Trip soundtrack: <span className="text-[#efefef]">{trip.topTracks[0].name}</span> by {trip.topTracks[0].artist}
+              <p className="mt-4 text-sm text-muted">
+                Trip soundtrack: <span className="text-fg">{trip.topTracks[0].name}</span> by {trip.topTracks[0].artist}
               </p>
             )}
           </Doorway>
@@ -261,7 +261,7 @@ export default function Overview({ s, index, tech, go }) {
         {cmp && (
           <Doorway title={`Vs. ${prevId}`} to="compare" go={go}>
             <Fact value={signedPct(cmp.partial ? cmp.minutesPerDay.pct : cmp.minutes.pct)} label={cmp.partial ? 'minutes per day (partial year)' : 'minutes'} />
-            <p className="mt-4 text-sm text-[#9c9c9c]">
+            <p className="mt-4 text-sm text-muted">
               {cmp.topArtist[0] === cmp.topArtist[1] ? `${cmp.topArtist[1]} held #1 both years.` : `Your #1 went from ${cmp.topArtist[0]} to ${cmp.topArtist[1]}.`}{' '}
               {cmp.artists.rows.filter((r) => r.status === 'new' && r.rank <= 10).length} new artists in your top 10.
             </p>
@@ -284,8 +284,8 @@ export default function Overview({ s, index, tech, go }) {
               {fall.volume && <Fact value={`${fall.volume.avg}%`} label="average volume" />}
             </div>
             {fall.daylists?.terms[0] && (
-              <p className="mt-4 text-sm text-pretty text-[#9c9c9c]">
-                {f.int(fall.daylists.count)} daylists, mostly <span className="text-[#efefef]">“{fall.daylists.terms[0].term}”</span>.
+              <p className="mt-4 text-sm text-pretty text-muted">
+                {f.int(fall.daylists.count)} daylists, mostly <span className="text-fg">“{fall.daylists.terms[0].term}”</span>.
               </p>
             )}
           </Doorway>
@@ -298,8 +298,8 @@ export default function Overview({ s, index, tech, go }) {
               {scenes.notifications && <Fact value={f.int(scenes.notifications.received)} label={`notifications, ${f.int(scenes.notifications.tapped)} tapped`} />}
             </div>
             {scenes.algorithms?.[0] && (
-              <p className="mt-4 text-sm text-pretty text-[#9c9c9c]">
-                You played <span className="text-[#efefef]">{scenes.algorithms[0].playedPct}%</span> of what {scenes.algorithms[0].label} served you.
+              <p className="mt-4 text-sm text-pretty text-muted">
+                You played <span className="text-fg">{scenes.algorithms[0].playedPct}%</span> of what {scenes.algorithms[0].label} served you.
               </p>
             )}
           </Doorway>
@@ -312,15 +312,15 @@ export default function Overview({ s, index, tech, go }) {
               <Fact value={f.int(s.podcasts.uniqueShows)} label="shows" />
             </div>
             {s.podcasts.topShows[0] && (
-              <p className="mt-4 truncate text-sm text-[#9c9c9c]">
-                Top show: <span className="text-[#efefef]">{s.podcasts.topShows[0].name}</span>
+              <p className="mt-4 truncate text-sm text-muted">
+                Top show: <span className="text-fg">{s.podcasts.topShows[0].name}</span>
               </p>
             )}
           </Doorway>
         )}
 
         <Doorway title="Look anything up" to="search" go={go}>
-          <p className="text-sm text-[#9c9c9c]">Your full history with any artist, song or podcast: first play, last play and every month in between.</p>
+          <p className="text-sm text-muted">Your full history with any artist, song or podcast: first play, last play and every month in between.</p>
         </Doorway>
       </div>
     </>

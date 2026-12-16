@@ -147,9 +147,7 @@ export function addMilestoneSlide(add, s, history) {
               <li>
                 <p className="text-[3.4cqw] font-bold opacity-75">{f.dateMed(m.date)}</p>
                 <p className="text-[5cqw] font-black leading-tight">{milestoneLabel(m)}</p>
-                <p className="truncate text-[3.8cqw] font-semibold opacity-85">
-                  {m.name} · {m.artist}
-                </p>
+                <p className="truncate text-[3.8cqw] font-semibold opacity-85">{m.name ? `${m.name} · ${m.artist}` : `A song by ${m.artist}`}</p>
               </li>
             </M>
           ))}

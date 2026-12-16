@@ -1,24 +1,30 @@
 // Explore shell. Desktop (lg+): a sticky sidebar menu with icons, and a top bar with the year picker.
 // Mobile: a top bar with a menu button that opens the same menu as a slide-in drawer (Nav.jsx).
-// Each page lives in ./tabs/; some combine two sections (./tabs/Combined.jsx).
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+// Overview and My picks have their own pages in ./tabs/; every other page is its sections from ./sections.jsx.
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useJson } from '../data/load.js';
 import * as f from '../lib/format.js';
+import { usePicks } from '../lib/picks.js';
 import { navigate } from '../lib/route.js';
+import { forceDark, toggleScheme, useScheme } from '../lib/scheme.js';
 import { Drawer, Icon, NavList } from './Nav.jsx';
 import Search from './Search.jsx';
+import { PageSections, SECTION_BY_ID } from './sections.jsx';
 import { ALIASES, visibleTabs } from './tabs.js';
-import Account from './tabs/Account.jsx';
-import BehindTheScenes from './tabs/BehindTheScenes.jsx';
-import { HabitsAndQuirks, HowAndWhere, OverTheYears, TopMusic } from './tabs/Combined.jsx';
 import Overview from './tabs/Overview.jsx';
-import Podcasts from './tabs/Podcasts.jsx';
-import ThisFall from './tabs/ThisFall.jsx';
-import { Section, Segmented, TipLayer } from './ui.jsx';
+import Picks from './tabs/Picks.jsx';
+import { PicksContext, Section, Segmented, TipLayer } from './ui.jsx';
 
-const PAGES = { overview: Overview, history: OverTheYears, top: TopMusic, habits: HabitsAndQuirks, listening: HowAndWhere, podcasts: Podcasts, account: Account, fall: ThisFall, scenes: BehindTheScenes };
+const pinnable = (id) => id in SECTION_BY_ID;
 
 export default function Explore({ index, scopeId, tab: tabParam }) {
+  // Explore follows the light/dark choice; the story and start page stay dark. Layout effect: before paint.
+  useLayoutEffect(() => {
+    forceDark(false);
+    return () => forceDark(true);
+  }, []);
+  // Subscribing here re-renders the whole page when the scheme changes, so charts pick up the new palette.
+  const scheme = useScheme();
   const stats = useJson(`stats-${scopeId}`);
   // Optional extra pages from the technical logs (null when techlog.json wasn't built).
   // The page isn't ready until both load, so a link to one of those pages never flashes Overview.
@@ -35,9 +41,12 @@ export default function Explore({ index, scopeId, tab: tabParam }) {
     menuBtn.current?.focus({ preventScroll: true });
   }, []);
   const yearSelectId = useId();
+  const picks = usePicks();
+  const picksCtx = { has: picks.has, toggle: picks.toggle, pinnable };
 
-  const tabs = s ? visibleTabs(s, index, tech.data) : [];
   const [wanted, section] = ALIASES[tabParam] ?? [tabParam];
+  // My picks stays in the menu while you're on it, even after unpinning the last section.
+  const tabs = s ? visibleTabs(s, index, tech.data, picks.picks, wanted === 'picks' ? 'picks' : null) : [];
   const tab = tabs.find((t) => t.id === wanted)?.id ?? 'overview';
   const go = (id) => navigate('explore', scopeId, id === 'overview' ? undefined : id);
   const pickYear = (id) => navigate('explore', id, tabParam || undefined);
@@ -71,7 +80,6 @@ export default function Explore({ index, scopeId, tab: tabParam }) {
     setPicked({ kind, key: x.key, name: x.name, t: Date.now() });
     go('search');
   };
-  const Page = PAGES[tab];
   const current = tabs.find((t) => t.id === tab);
 
   // "On this page": the page's top-level sections, read from the DOM so it always matches what's
@@ -81,9 +89,7 @@ export default function Explore({ index, scopeId, tab: tabParam }) {
     const main = mainRef.current;
     if (!main) return undefined;
     const read = () => {
-      const found = [...main.querySelectorAll(':scope > section[id], :scope > div:not([hidden]) > section[id]')]
-        .map((el) => ({ id: el.id, title: el.querySelector('h2')?.textContent?.trim() }))
-        .filter((x) => x.title);
+      const found = [...main.querySelectorAll(':scope > section[id], :scope > div:not([hidden]) > section[id]')].map((el) => ({ id: el.id, title: el.querySelector('h2')?.textContent?.trim() })).filter((x) => x.title);
       setSections((prev) => (prev.map((x) => x.id).join() === found.map((x) => x.id).join() ? prev : found));
     };
     read();
@@ -141,133 +147,157 @@ export default function Explore({ index, scopeId, tab: tabParam }) {
   }, [active]);
 
   return (
-    <TipLayer>
-      <div className="min-h-full bg-[#0b0b0b] font-sans text-[#efefef] lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
-        {/* The menu and year picker add ~20 controls before the content; let keyboard users skip them. */}
-        <a href="#content" onClick={(e) => (e.preventDefault(), mainRef.current?.focus())} className="sr-only z-50 rounded-full bg-[#efefef] px-4 py-2 font-semibold text-black focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
-          Skip to content
-        </a>
+    <PicksContext.Provider value={picksCtx}>
+      <TipLayer>
+        <div className="min-h-full bg-page font-sans text-fg lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+          {/* The menu and year picker add ~20 controls before the content; let keyboard users skip them. */}
+          <a
+            href="#content"
+            onClick={(e) => (e.preventDefault(), mainRef.current?.focus())}
+            className="sr-only z-50 rounded-full bg-fg px-4 py-2 font-semibold text-inv focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+          >
+            Skip to content
+          </a>
 
-        {/* Desktop sidebar */}
-        <aside className="sticky top-0 hidden h-screen flex-col border-r border-white/10 bg-[#0e0e0e] lg:flex">
-          <div className="flex items-center gap-2 px-4 pb-4 pt-5">
-            <button onClick={() => navigate('home')} className="grid h-9 w-9 place-items-center rounded-full text-[#9c9c9c] hover:bg-white/10 hover:text-[#efefef]" aria-label="Back to start">
-              ←
-            </button>
-            <p className="font-display text-lg font-extrabold leading-tight tracking-tight">Jack's Wrapped</p>
-          </div>
-          <nav aria-label="Explore pages" className="flex-1 overflow-y-auto px-3">
-            <NavList tabs={tabs} current={tab} scopeId={scopeId} />
-          </nav>
-          <div className="p-4">
-            <button onClick={() => navigate('story', scopeId)} className="w-full rounded-full bg-[#efefef] px-4 py-2 text-sm font-bold text-black hover:bg-white">
-              ▶ Play the {f.scopeLabel(scopeId)} story
-            </button>
-          </div>
-        </aside>
-
-        <div className="min-w-0">
-          <header ref={headerRef} className="sticky top-0 z-30 border-b border-white/10 bg-[#0b0b0b]/90 backdrop-blur">
-            <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
-              {/* Mobile: menu button + current page name */}
-              <button
-                ref={menuBtn}
-                type="button"
-                onClick={() => setMenuOpen(true)}
-                aria-label="Menu"
-                aria-expanded={menuOpen}
-                aria-controls="explore-drawer"
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[#efefef] hover:bg-white/10 lg:hidden"
-              >
-                <Icon name="menu" className="h-6 w-6" />
+          {/* Desktop sidebar */}
+          <aside className="sticky top-0 hidden h-screen flex-col border-r border-strong/10 bg-sidebar lg:flex">
+            <div className="flex items-center gap-2 px-4 pb-4 pt-5">
+              <button onClick={() => navigate('home')} className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-strong/10 hover:text-fg" aria-label="Back to start">
+                ←
               </button>
-              <h1 className="mr-auto min-w-0 truncate font-display text-xl font-extrabold tracking-tight">
-                <span className="sr-only">Jack's Wrapped · </span>
-                {current?.label ?? 'Explore'}
-              </h1>
-              {/* Years: a compact native select on small screens, the full picker on wide ones */}
-              <label htmlFor={yearSelectId} className="sr-only">
-                Year
-              </label>
-              <select
-                id={yearSelectId}
-                value={scopeId}
-                onChange={(e) => pickYear(e.target.value)}
-                className="min-h-11 rounded-full border border-white/10 bg-[#191919] px-3 text-sm font-semibold text-[#efefef] xl:hidden"
-              >
-                {index.scopes.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {f.scopeLabel(x.id)}
-                  </option>
-                ))}
-              </select>
-              <div className="hidden xl:block">
-                <Segmented label="Year" options={index.scopes.map((x) => [x.id, f.scopeLabel(x.id)])} value={scopeId} onChange={pickYear} />
-              </div>
-              <button onClick={() => navigate('story', scopeId)} className="shrink-0 rounded-full bg-[#efefef] px-4 py-2 text-sm font-bold text-black hover:bg-white lg:hidden" aria-label={`Play the ${f.scopeLabel(scopeId)} story`}>
-                ▶ <span aria-hidden="true">Story</span>
+              <p className="font-display text-lg font-extrabold leading-tight tracking-tight">Jack's Wrapped</p>
+            </div>
+            <nav aria-label="Explore pages" className="flex-1 overflow-y-auto px-3">
+              <NavList tabs={tabs} current={tab} scopeId={scopeId} />
+            </nav>
+            <div className="p-4">
+              <button onClick={() => navigate('story', scopeId)} className="w-full rounded-full bg-fg px-4 py-2 text-sm font-bold text-inv hover:bg-strong">
+                ▶ Play the {f.scopeLabel(scopeId)} story
               </button>
             </div>
-            {/* On this page: one row that stays under the top bar and scrolls sideways when it doesn't fit. */}
-            {s && sections.length >= 2 && (
-              <nav aria-label="On this page" className="mx-auto max-w-6xl px-4 sm:px-6">
-                <div ref={barRef} className="jumpbar flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-2.5">
-                  <span className="shrink-0 pr-1 text-xs font-semibold uppercase tracking-wider text-[#9c9c9c]">On this page</span>
-                  {sections.map((x) => (
-                    <button
-                      key={x.id}
-                      type="button"
-                      data-section={x.id}
-                      onClick={() => {
-                        setActive(x.id);
-                        jumpTo(x.id);
-                      }}
-                      aria-current={active === x.id ? 'true' : undefined}
-                      className={`min-h-8 shrink-0 rounded-full border px-3 py-1 text-sm transition-colors ${
-                        active === x.id ? 'border-[#efefef] bg-[#efefef] font-semibold text-black' : 'border-white/10 bg-[#191919] text-[#c4c4c4] hover:border-white/25 hover:text-[#efefef]'
-                      }`}
-                    >
-                      {x.title}
-                    </button>
+          </aside>
+
+          <div className="min-w-0">
+            <header ref={headerRef} className="sticky top-0 z-30 border-b border-strong/10 bg-page/90 backdrop-blur">
+              <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+                {/* Mobile: menu button + current page name */}
+                <button
+                  ref={menuBtn}
+                  type="button"
+                  onClick={() => setMenuOpen(true)}
+                  aria-label="Menu"
+                  aria-expanded={menuOpen}
+                  aria-controls="explore-drawer"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-fg hover:bg-strong/10 lg:hidden"
+                >
+                  <Icon name="menu" className="h-6 w-6" />
+                </button>
+                <h1 className="mr-auto min-w-0 truncate font-display text-xl font-extrabold tracking-tight">
+                  <span className="sr-only">Jack's Wrapped · </span>
+                  {current?.label ?? 'Explore'}
+                </h1>
+                {/* Years: a compact native select on small screens, the full picker on wide ones */}
+                <label htmlFor={yearSelectId} className="sr-only">
+                  Year
+                </label>
+                <select
+                  id={yearSelectId}
+                  value={scopeId}
+                  onChange={(e) => pickYear(e.target.value)}
+                  className="min-h-11 rounded-full border border-strong/10 bg-surface px-3 text-sm font-semibold text-fg xl:hidden"
+                >
+                  {index.scopes.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {f.scopeLabel(x.id)}
+                    </option>
                   ))}
+                </select>
+                <div className="hidden xl:block">
+                  <Segmented label="Year" options={index.scopes.map((x) => [x.id, f.scopeLabel(x.id)])} value={scopeId} onChange={pickYear} />
                 </div>
-              </nav>
-            )}
-          </header>
-
-          <div className="lg:hidden">
-            <Drawer id="explore-drawer" open={menuOpen} onClose={closeMenu}>
-              <NavList tabs={tabs} current={tab} scopeId={scopeId} onNavigate={closeMenu} />
-              <button onClick={() => navigate('home')} className="mt-4 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-[#9c9c9c] hover:bg-white/5 hover:text-[#efefef]">
-                <span aria-hidden="true" className="w-5 text-center">
-                  ←
-                </span>
-                Back to start
-              </button>
-            </Drawer>
-          </div>
-
-          {!s ? (
-            <p className="p-10 text-center text-[#9c9c9c]">Loading…</p>
-          ) : (
-            <main id="content" ref={mainRef} tabIndex={-1} className="mx-auto flex max-w-6xl flex-col gap-14 px-4 py-8 focus:outline-none sm:px-6">
-              <p className={`-mb-8 text-sm ${s.coverage?.partial && !s.coverage?.joined ? 'text-[#d28e05]' : 'text-[#9c9c9c]'}`}>
-                {f.coverageNote(s.coverage, s.scope)} · times in {index.timeZone.replace('_', ' ')}
-              </p>
-              {Page && <Page s={s} index={index} tech={tech.data} onPick={pick} go={go} />}
-              {/* Search stays mounted so its query and selection survive page changes. */}
-              <div hidden={tab !== 'search'}>
-                <Section id="lookup" title="Look anything up" subtitle="Your personal history with any artist, song or podcast.">
-                  <Search picked={picked} />
-                </Section>
+                {/* Two states: follow the system, or the opposite of it (see src/lib/scheme.js). Icon = the scheme on screen. */}
+                <button
+                  type="button"
+                  onClick={toggleScheme}
+                  aria-label={scheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                  title={scheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:bg-strong/10 hover:text-fg"
+                >
+                  <Icon name={scheme === 'dark' ? 'moon' : 'sun'} className="h-5 w-5" />
+                </button>
+                <button
+                  onClick={() => navigate('story', scopeId)}
+                  className="shrink-0 rounded-full bg-fg px-4 py-2 text-sm font-bold text-inv hover:bg-strong lg:hidden"
+                  aria-label={`Play the ${f.scopeLabel(scopeId)} story`}
+                >
+                  ▶ <span aria-hidden="true">Story</span>
+                </button>
               </div>
-              <footer className="pb-10 text-xs text-[#9c9c9c]">
-                Built {new Date(index.generatedAt).toLocaleString()} from your Spotify export. Nothing here leaves your computer.
-              </footer>
-            </main>
-          )}
+              {/* On this page: one row that stays under the top bar and scrolls sideways when it doesn't fit. */}
+              {s && sections.length >= 2 && (
+                <nav aria-label="On this page" className="mx-auto max-w-6xl px-4 sm:px-6">
+                  <div ref={barRef} className="jumpbar flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-2.5">
+                    <span className="shrink-0 pr-1 text-xs font-semibold uppercase tracking-wider text-muted">On this page</span>
+                    {sections.map((x) => (
+                      <button
+                        key={x.id}
+                        type="button"
+                        data-section={x.id}
+                        onClick={() => {
+                          setActive(x.id);
+                          jumpTo(x.id);
+                        }}
+                        aria-current={active === x.id ? 'true' : undefined}
+                        className={`min-h-8 shrink-0 rounded-full border px-3 py-1 text-sm transition-colors ${
+                          active === x.id ? 'border-fg bg-fg font-semibold text-inv' : 'border-strong/10 bg-surface text-fg2 hover:border-strong/25 hover:text-fg'
+                        }`}
+                      >
+                        {x.title}
+                      </button>
+                    ))}
+                  </div>
+                </nav>
+              )}
+            </header>
+
+            <div className="lg:hidden">
+              <Drawer id="explore-drawer" open={menuOpen} onClose={closeMenu}>
+                <NavList tabs={tabs} current={tab} scopeId={scopeId} onNavigate={closeMenu} />
+                <button onClick={() => navigate('home')} className="mt-4 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-muted hover:bg-strong/5 hover:text-fg">
+                  <span aria-hidden="true" className="w-5 text-center">
+                    ←
+                  </span>
+                  Back to start
+                </button>
+              </Drawer>
+            </div>
+
+            {!s ? (
+              <p className="p-10 text-center text-muted">Loading…</p>
+            ) : (
+              <main id="content" ref={mainRef} tabIndex={-1} className="mx-auto flex max-w-6xl flex-col gap-14 px-4 py-8 focus:outline-none sm:px-6">
+                <p className={`-mb-8 text-sm ${s.coverage?.partial && !s.coverage?.joined ? 'text-warn' : 'text-muted'}`}>
+                  {f.coverageNote(s.coverage, s.scope)} · times in {index.timeZone.replace('_', ' ')}
+                </p>
+                {tab === 'overview' ? (
+                  <Overview s={s} index={index} tech={tech.data} onPick={pick} go={go} />
+                ) : tab === 'picks' ? (
+                  <Picks s={s} index={index} tech={tech.data} onPick={pick} picks={picks} />
+                ) : (
+                  tab !== 'search' && <PageSections page={tab} s={s} index={index} tech={tech.data} onPick={pick} />
+                )}
+                {/* Search stays mounted so its query and selection survive page changes. */}
+                <div hidden={tab !== 'search'}>
+                  <Section id="lookup" title="Look anything up" subtitle="Your personal history with any artist, song or podcast.">
+                    <Search picked={picked} />
+                  </Section>
+                </div>
+                <footer className="pb-10 text-xs text-muted">Built {new Date(index.generatedAt).toLocaleString()} from your Spotify export. Nothing here leaves your computer.</footer>
+              </main>
+            )}
+          </div>
         </div>
-      </div>
-    </TipLayer>
+      </TipLayer>
+    </PicksContext.Provider>
   );
 }

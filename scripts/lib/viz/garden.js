@@ -51,6 +51,8 @@ export function bandOf(hour) {
 }
 
 const isSong = (p) => p.kind === 'track' && !p.unknown && p.track;
+/** A song that can be a flower: hidden songs (data/hidden.local.json) still count in the baseline. */
+const isFlower = (p) => isSong(p) && !p.hidden;
 
 /**
  * @param {{ id: string, year?: number }} scope
@@ -73,6 +75,7 @@ export function buildGarden(scope, plays, outputs, allPlays = plays) {
     const pb = bandOf(p.hour + (p.minute ?? 0) / 60);
     base[pb] += p.msPlayed;
     baseMs += p.msPlayed;
+    if (p.hidden) continue;
     let s = songs.get(p.trackKey);
     if (!s) {
       s = { k: p.trackKey, n: p.track, a: p.artist, streams: 0, ms: 0, plays: 0, skips: 0, petals: new Array(nPetals).fill(0), hours: [], bandMs: { dawn: 0, day: 0, dusk: 0, night: 0 }, first: p.date };
@@ -99,7 +102,7 @@ export function buildGarden(scope, plays, outputs, allPlays = plays) {
   const life = new Map();
   const wanted = new Set(ranked.map((s) => s.k));
   for (const p of allPlays) {
-    if (!wanted.has(p.trackKey) || !isSong(p)) continue;
+    if (!wanted.has(p.trackKey) || !isFlower(p)) continue;
     const e = life.get(p.trackKey);
     if (!e) life.set(p.trackKey, { first: p.date, last: p.date });
     else {

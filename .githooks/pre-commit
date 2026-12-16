@@ -10,6 +10,7 @@ blocked=$(git diff --cached --name-only --diff-filter=ACMR | grep -E \
   -e '(^|/)data/cache/' \
   -e '(^|/)src/generated/' \
   -e '(^|/)public/data/' \
+  -e '(^|/)data/hidden\.local\.json$' \
   -e '(^|/)\.env($|\.)' \
   -e '(^|/)StreamingHistory[^/]*$' \
   -e '(^|/)Streaming_History[^/]*$' \

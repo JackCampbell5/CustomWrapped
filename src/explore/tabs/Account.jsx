@@ -2,13 +2,14 @@ import { useState } from 'react';
 import * as f from '../../lib/format.js';
 import { HBarList } from '../charts.jsx';
 import { Card, Empty, Section, StatTile } from '../ui.jsx';
+import AdBubbles from '../viz/AdBubbles.jsx';
 
-/** Library, playlists, searches and ad inferences from the Account data export. */
+/** Library, playlists and searches from the Account data export. */
 export default function Account({ s, index }) {
   const b = index.bonus ?? {};
   const sr = s.bonus?.searches;
   const pl = s.bonus?.playlists;
-  const empty = !b.library && !pl && !b.playlists && !sr && !b.inferences;
+  const empty = !b.library && !pl && !b.playlists && !sr;
   return (
     <Section id="account" title="From your account data" subtitle="Library, playlists and searches. Library and playlist snapshots are as of your Account data export.">
       {empty ? (
@@ -29,13 +30,22 @@ export default function Account({ s, index }) {
               <HBarList items={b.playlists.mostAddedTracks.slice(0, 8).map((x) => ({ label: x.name, value: x.playlists }))} format={(v) => `${v} playlists`} />
             </Card>
           )}
-          {b.inferences && (
-            <Card title="What advertisers think you're into" subtitle={`${f.int(b.inferences.readable)} readable of ${f.int(b.inferences.count)} ad segments in your export`} className="md:col-span-2 lg:col-span-4">
-              <InferenceChips labels={b.inferences.labels} />
-            </Card>
-          )}
         </div>
       )}
+    </Section>
+  );
+}
+
+/** Ad segments from the Account data export (Inferences.json). */
+export function AdLabels({ index }) {
+  const inf = index.bonus.inferences;
+  return (
+    <Section id="ad-labels" title="What advertisers think you're into" subtitle="Every ad segment in your Account data export, grouped by theme. Personal guesses stay hidden until you show them.">
+      <Card>
+        <AdBubbles
+          fallback={<InferenceChips labels={inf.labels} />}
+        />
+      </Card>
     </Section>
   );
 }
@@ -47,13 +57,13 @@ function InferenceChips({ labels }) {
     <>
       <ul className="flex flex-wrap gap-2">
         {shown.map((l) => (
-          <li key={l} className="rounded-full border border-white/10 px-3 py-1 text-sm text-[#efefef]">
+          <li key={l} className="rounded-full border border-strong/10 px-3 py-1 text-sm text-fg">
             {l}
           </li>
         ))}
       </ul>
       {labels.length > 40 && (
-        <button onClick={() => setAll((x) => !x)} className="mt-3 text-sm text-[#338ced] hover:underline">
+        <button onClick={() => setAll((x) => !x)} className="mt-3 text-sm text-link hover:underline">
           {all ? 'Show fewer' : `Show all ${labels.length}`}
         </button>
       )}

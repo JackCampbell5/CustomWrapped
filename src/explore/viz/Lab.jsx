@@ -4,7 +4,7 @@ import { navigate } from '../../lib/route.js';
 import { TipLayer } from '../ui.jsx';
 import { VIZ_REGISTRY } from './registry.js';
 
-const field = 'rounded-lg border border-white/10 bg-[#191919] px-2 py-1 text-sm text-[#efefef]';
+const field = 'rounded-lg border border-strong/10 bg-surface px-2 py-1 text-sm text-fg';
 
 export default function Lab({ index, vizId, scopeId }) {
   const entry = VIZ_REGISTRY.find((v) => v.id === vizId) ?? VIZ_REGISTRY[0];
@@ -29,10 +29,10 @@ export default function Lab({ index, vizId, scopeId }) {
   const Comp = entry?.component;
   const set = (name, v) => setValues((s) => ({ ...s, [name]: v }));
   return (
-    <div className="min-h-full bg-[#0b0b0b] p-6 text-[#efefef]">
+    <div className="min-h-full bg-page p-6 text-fg">
       <h1 className="text-xl font-bold">Viz lab (dev only)</h1>
       {!entry ? (
-        <p className="mt-4 text-sm text-[#9c9c9c]">No visualizations registered yet. Add one to src/explore/viz/registry.js.</p>
+        <p className="mt-4 text-sm text-muted">No visualizations registered yet. Add one to src/explore/viz/registry.js.</p>
       ) : (
         <>
           <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
@@ -83,11 +83,11 @@ export default function Lab({ index, vizId, scopeId }) {
               </label>
             ))}
           </div>
-          <div className="mt-6 rounded-2xl border border-white/10 bg-[#191919] p-5">
+          <div className="mt-6 rounded-2xl border border-strong/10 bg-surface p-5">
             <TipLayer>
-              <Suspense fallback={<p className="text-sm text-[#9c9c9c]">Loading…</p>}>
+              <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
                 {data.loading ? null : data.value == null ? (
-                  <p className="text-sm text-[#9c9c9c]">No data for this scope.</p>
+                  <p className="text-sm text-muted">No data for this scope.</p>
                 ) : (
                   <Comp data={data.value} scope={scope} {...values} />
                 )}

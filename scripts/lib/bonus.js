@@ -123,7 +123,8 @@ export function scopedBonus(scope, { searches, playlists }) {
 }
 
 /** Snapshot bonus facts that don't depend on the year. */
-export function globalBonus({ library, playlists, inferences, marquee }) {
+/** @param {{ hiddenKeys?: Set<string> }} args  hiddenKeys: "artist|track" keys never to name */
+export function globalBonus({ library, playlists, inferences, marquee, hiddenKeys }) {
   const out = {};
   if (library && typeof library === 'object') {
     out.library = {
@@ -141,6 +142,7 @@ export function globalBonus({ library, playlists, inferences, marquee }) {
       for (const it of arr(p?.items)) {
         if (!it?.track?.trackName) continue;
         const k = itemKey(it.track.artistName, it.track.trackName);
+        if (hiddenKeys?.has(k)) continue;
         const e = counts.get(k) ?? { name: it.track.trackName, artist: it.track.artistName, uri: it.track.trackUri, playlists: 0 };
         e.playlists++;
         counts.set(k, e);

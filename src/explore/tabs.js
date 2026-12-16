@@ -2,8 +2,16 @@
 // `tech` is techlog.json (optional: only built when the technical logs exist, see scripts/build-techlog.js).
 // Each page's component lives in src/explore/tabs/; several pages combine two sections.
 // `blurb` is the short line under each name in the menu: what's on the page (may depend on the scope).
+// `picks` is your "My picks" list (src/lib/picks.js): that page shows once something is pinned.
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'overview', blurb: 'Highlights from every page', show: () => true },
+  {
+    id: 'picks',
+    label: 'My picks',
+    icon: 'picks',
+    blurb: (s, picks) => (picks.length ? `${picks.length} pinned section${picks.length === 1 ? '' : 's'}, in your order` : 'Pin sections from any page'),
+    show: (s, index, tech, picks) => picks.length > 0,
+  },
   {
     id: 'history',
     label: 'Over the years',
@@ -49,4 +57,6 @@ export const scenesFor = (s, tech) => (tech?.scenes && (s.scope === 'all' || s.y
 /** Whether the Places section has anything to show (another country, or a trip). */
 export const hasPlaces = (s) => Boolean(s.places && (s.places.countries.length > 1 || s.places.trips.length));
 
-export const visibleTabs = (s, index, tech) => TABS.filter((t) => t.show(s, index, tech)).map((t) => ({ ...t, blurb: typeof t.blurb === 'function' ? t.blurb(s) : t.blurb }));
+/** `keep` shows that page even when its test fails (My picks stays put while you unpin the last section). */
+export const visibleTabs = (s, index, tech, picks = [], keep = null) =>
+  TABS.filter((t) => t.id === keep || t.show(s, index, tech, picks)).map((t) => ({ ...t, blurb: typeof t.blurb === 'function' ? t.blurb(s, picks) : t.blurb }));

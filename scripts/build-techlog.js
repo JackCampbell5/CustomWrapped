@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadRaw } from './lib/load.js';
 import { addModels } from './lib/normalize.js';
+import { loadHidden } from './lib/hidden.js';
 import { loadTechLog } from './lib/techlog/load.js';
 import { buildTechlog } from './lib/techlog/index.js';
 
@@ -52,7 +53,9 @@ function main() {
   }
   // Song names and play times come from your streaming history (and Playlist*.json).
   const raw = loadRaw(rawDir);
-  const doc = buildTechlog(tech, raw);
+  const hidden = loadHidden(path.join(root, 'data/hidden.local.json'));
+  for (const e of hidden.errors) console.warn(`  ! data/hidden.local.json: ${e}`);
+  const doc = buildTechlog(tech, raw, { hiddenKeys: new Set(hidden.entries.map((e) => e.key)) });
   if (!doc) {
     log('  The logs had nothing the pages can use. Nothing written.');
     return;

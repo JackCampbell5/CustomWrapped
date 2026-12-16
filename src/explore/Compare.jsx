@@ -10,10 +10,10 @@ const signed = (n, unit = '') => (n == null ? '–' : `${n > 0 ? '+' : n < 0 ? '
 
 function Move({ row }) {
   const map = {
-    up: ['▲', `up ${row.change}`, 'text-[#53c556]'],
-    down: ['▼', `down ${-row.change}`, 'text-[#eb6263]'],
-    same: ['=', 'same rank', 'text-[#9c9c9c]'],
-    new: ['NEW', 'new entry', 'text-[#338ced]'],
+    up: ['▲', `up ${row.change}`, 'text-up'],
+    down: ['▼', `down ${-row.change}`, 'text-down'],
+    same: ['=', 'same rank', 'text-muted'],
+    new: ['NEW', 'new entry', 'text-link'],
   };
   const [icon, label, cls] = map[row.status];
   return (
@@ -30,20 +30,20 @@ function RankColumn({ title, data, kind }) {
       <ol className="flex flex-col gap-1.5">
         {data.rows.map((r) => (
           <li key={r.key} className="flex items-center gap-3 text-sm">
-            <span className="w-6 text-right tabular-nums text-[#9c9c9c]">{r.rank}</span>
+            <span className="w-6 text-right tabular-nums text-muted">{r.rank}</span>
             <Art kind={kind} item={r} small round={kind === 'artists'} className="h-8 w-8 shrink-0 rounded" />
             <span className="min-w-0 flex-1">
               <span className="block truncate">{r.name}</span>
-              {r.artist && <span className="block truncate text-xs text-[#9c9c9c]">{r.artist}</span>}
+              {r.artist && <span className="block truncate text-xs text-muted">{r.artist}</span>}
             </span>
-            <span className="hidden text-xs tabular-nums text-[#9c9c9c] sm:inline">{r.prevRank ? `was #${r.prevRank}` : ''}</span>
+            <span className="hidden text-xs tabular-nums text-muted sm:inline">{r.prevRank ? `was #${r.prevRank}` : ''}</span>
             <Move row={r} />
           </li>
         ))}
       </ol>
       {data.dropped.length > 0 && (
-        <p className="mt-4 text-sm text-[#9c9c9c]">
-          <span className="font-semibold text-[#efefef]">Dropped out:</span> {data.dropped.map((d) => `${d.name} (was #${d.prevRank})`).join(', ')}
+        <p className="mt-4 text-sm text-muted">
+          <span className="font-semibold text-fg">Dropped out:</span> {data.dropped.map((d) => `${d.name} (was #${d.prevRank})`).join(', ')}
         </p>
       )}
     </Card>
@@ -80,9 +80,9 @@ export default function Compare({ index, initial }) {
   if (years.length < 2) return null;
 
   const select = (value, set, label) => (
-    <label className="flex items-center gap-2 text-sm text-[#9c9c9c]">
+    <label className="flex items-center gap-2 text-sm text-muted">
       {label}
-      <select value={value} onChange={(e) => set(e.target.value)} className="rounded-lg border border-white/10 bg-[#191919] px-3 py-1.5 text-[#efefef]">
+      <select value={value} onChange={(e) => set(e.target.value)} className="rounded-lg border border-strong/10 bg-surface px-3 py-1.5 text-fg">
         {years.map((y) => (
           <option key={y} value={y}>
             {y}
@@ -101,11 +101,11 @@ export default function Compare({ index, initial }) {
       {a === b ? (
         <Empty>Pick two different years.</Empty>
       ) : !c ? (
-        <p className="text-[#9c9c9c]">Loading…</p>
+        <p className="text-muted">Loading…</p>
       ) : (
         <>
           {c.partial && (
-            <p className="text-sm text-[#d28e05]">
+            <p className="text-sm text-warn">
               Heads up: {c.coverage.map((cv, i) => (cv?.partial ? `${c.years[i]} only covers ${f.dateShort(cv.first)} – ${f.dateShort(cv.last)}` : null)).filter(Boolean).join('; ')}. Totals aren't
               apples to apples, so check minutes per day.
             </p>

@@ -103,10 +103,14 @@ export function buildVinylYear(year, plays) {
     }
     music[i] += p.msPlayed;
     if (!p.unknown && p.track) {
-      const t = tracks[i].get(p.trackKey) ?? { k: p.trackKey, n: p.track, ...(p.artist ? { a: p.artist } : {}), ms: 0 };
-      t.ms += p.msPlayed;
-      tracks[i].set(p.trackKey, t);
-      if (p.album) {
+      // Hidden songs (data/hidden.local.json) are never a day's song; their album still counts
+      // unless it's a single with the song's own title.
+      if (!p.hidden) {
+        const t = tracks[i].get(p.trackKey) ?? { k: p.trackKey, n: p.track, ...(p.artist ? { a: p.artist } : {}), ms: 0 };
+        t.ms += p.msPlayed;
+        tracks[i].set(p.trackKey, t);
+      }
+      if (p.album && !p.hideAlbum) {
         const k = itemKey(p.artist, p.album);
         const a = albums.get(k) ?? { k, n: p.album, ...(p.artist ? { a: p.artist } : {}), ms: 0 };
         a.ms += p.msPlayed;

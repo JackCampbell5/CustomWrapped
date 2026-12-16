@@ -8,22 +8,22 @@ import { Card, TableView, useTip } from './ui.jsx';
 
 const OTHER = '#7a7a7a';
 
-/** Audio output kinds -> label and color (fixed). */
+/** Audio output kinds -> label and categorical slot (fixed; the color is read per scheme). */
 export const KINDS = {
-  headphones: ['Headphones', T.series[0]],
-  phone: ['Phone & tablet speaker', T.series[1]],
-  computer: ['Computer', T.series[2]],
-  speaker: ['Speakers', T.series[3]],
-  car: ['Car', T.series[4]],
-  display: ['Display', T.series[6]],
-  other: ['Other', OTHER],
+  headphones: ['Headphones', 0],
+  phone: ['Phone & tablet speaker', 1],
+  computer: ['Computer', 2],
+  speaker: ['Speakers', 3],
+  car: ['Car', 4],
+  display: ['Display', 6],
+  other: ['Other', null],
 };
-export const kindColor = (k) => KINDS[k]?.[1] ?? OTHER;
+export const kindColor = (k) => T.series[KINDS[k]?.[1]] ?? OTHER;
 export const kindLabel = (k) => KINDS[k]?.[0] ?? 'Other';
 
 export function Legend({ items }) {
   return (
-    <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#9c9c9c]">
+    <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
       {items.map(([label, color]) => (
         <li key={label} className="flex items-center gap-1.5">
           <span aria-hidden="true" className="h-2.5 w-2.5 rounded-[3px]" style={{ background: color }} />
@@ -47,7 +47,7 @@ export function MixBars({ rows, keys, caption }) {
           <li key={r.label}>
             <div className="mb-1 flex justify-between gap-3 text-sm">
               <span className="truncate">{r.label}</span>
-              <span className="shrink-0 tabular-nums text-[#9c9c9c]">{f.int(r.total)}</span>
+              <span className="shrink-0 tabular-nums text-muted">{f.int(r.total)}</span>
             </div>
             <div className="flex h-3.5 gap-[2px] overflow-hidden rounded-[4px]">
               {keys.map(([k, label, color]) => {
@@ -77,8 +77,8 @@ export function Bars({ values, labelOf, tickOf = labelOf, format, caption, highl
     <>
       <div className="relative h-40" role="img" aria-label={caption}>
         {baseline != null && (
-          <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-white/40" style={{ bottom: `${(baseline / max) * 100}%` }}>
-            <span className="absolute -top-5 right-0 text-[11px] text-[#9c9c9c]">{baselineLabel}</span>
+          <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-strong/40" style={{ bottom: `${(baseline / max) * 100}%` }}>
+            <span className="absolute -top-5 right-0 text-[11px] text-muted">{baselineLabel}</span>
           </div>
         )}
         <div className="flex h-full items-end gap-[2px]">
@@ -93,7 +93,7 @@ export function Bars({ values, labelOf, tickOf = labelOf, format, caption, highl
           ))}
         </div>
       </div>
-      <div className="mt-1 flex gap-[2px] text-[10px] text-[#9c9c9c]" aria-hidden="true">
+      <div className="mt-1 flex gap-[2px] text-[10px] text-muted" aria-hidden="true">
         {values.map((_, i) => (
           <span key={i} className="min-w-0 flex-1 text-center">
             {tickOf(i)}
@@ -107,7 +107,7 @@ export function Bars({ values, labelOf, tickOf = labelOf, format, caption, highl
 
 /** Ranked songs with art; `value` renders the right-hand number. */
 export function SongList({ items, value, n = 5 }) {
-  if (!items?.length) return <p className="text-sm text-[#9c9c9c]">Nothing yet.</p>;
+  if (!items?.length) return <p className="text-sm text-muted">Nothing yet.</p>;
   return (
     <ol className="flex flex-col gap-2">
       {items.slice(0, n).map((x, i) => (
@@ -115,9 +115,9 @@ export function SongList({ items, value, n = 5 }) {
           <Art kind="tracks" item={x} small className="h-9 w-9 shrink-0 rounded" />
           <span className="min-w-0 flex-1 text-sm">
             <span className="block truncate">{x.name}</span>
-            {x.artist && <span className="block truncate text-xs text-[#9c9c9c]">{x.artist}</span>}
+            {x.artist && <span className="block truncate text-xs text-muted">{x.artist}</span>}
           </span>
-          {value && <span className="shrink-0 text-xs tabular-nums text-[#9c9c9c]">{value(x)}</span>}
+          {value && <span className="shrink-0 text-xs tabular-nums text-muted">{value(x)}</span>}
         </li>
       ))}
     </ol>
@@ -145,7 +145,7 @@ export function RankGrid({ rows, dates, size }) {
           {rows.map((r) => (
             <div key={r.name + r.artist} className="contents">
               <span className="truncate pr-2 text-xs">
-                {r.name} <span className="text-[#9c9c9c]">· {r.artist}</span>
+                {r.name} <span className="text-muted">· {r.artist}</span>
               </span>
               {r.ranks.map((rank, i) => (
                 <span key={i} tabIndex={rank == null ? -1 : 0} className="h-5 rounded-[3px] outline-none hover:brightness-125 focus:brightness-125" style={{ background: shade(rank) }} {...(rank == null ? {} : tip(`#${rank}`, `${r.name} · ${f.dateShortYear(dates[i])}`))} />
@@ -154,13 +154,13 @@ export function RankGrid({ rows, dates, size }) {
           ))}
           <span />
           {dates.map((d, i) => (
-            <span key={d} className="text-center text-[10px] text-[#9c9c9c]">
+            <span key={d} className="text-center text-[10px] text-muted">
               {i === 0 || d.slice(5, 7) !== dates[i - 1].slice(5, 7) ? f.monthName(d, 'short') : ''}
             </span>
           ))}
         </div>
       </div>
-      <div className="mt-3 flex items-center gap-1.5 text-xs text-[#9c9c9c]" aria-hidden="true">
+      <div className="mt-3 flex items-center gap-1.5 text-xs text-muted" aria-hidden="true">
         Not on it
         <span className="h-3 w-3 rounded-[3px]" style={{ background: T.empty }} />
         {T.seq.map((c) => (
@@ -190,7 +190,7 @@ export function ShuffleScatter({ order }) {
           <circle key={i} cx={x(i)} cy={y(v)} r="4" fill={T.series[0]} stroke={T.surface} strokeWidth="2" tabIndex={0} className="outline-none hover:brightness-150 focus:brightness-150" {...tip(`Song #${v + 1} in the playlist`, `Played #${f.int(i + 1)} of ${f.int(n)}`)} />
         ))}
       </svg>
-      <div className="mt-1 flex justify-between text-[11px] text-[#9c9c9c]">
+      <div className="mt-1 flex justify-between text-[11px] text-muted">
         <span>← played first</span>
         <span>dashed line = no shuffle</span>
         <span>played last →</span>
@@ -205,7 +205,7 @@ export function ZoneStrip({ days, zones, homeIndex }) {
   const tip = useTip();
   // Home gets the quiet neutral; other zones get the categorical colors in fixed order.
   let n = 0;
-  const colors = zones.map((_, i) => (i === homeIndex ? '#4a4a4a' : T.series[[1, 2, 3, 4, 6][n++] ?? 7]));
+  const colors = zones.map((_, i) => (i === homeIndex ? T.home : T.series[[1, 2, 3, 4, 6][n++] ?? 7]));
   return (
     <>
       <div className="flex flex-wrap gap-[2px]" role="img" aria-label={`Time zone each day: ${zones.join(', ')}`}>

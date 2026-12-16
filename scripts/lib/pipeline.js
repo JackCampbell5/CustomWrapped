@@ -5,9 +5,15 @@ import { computeStats, buildGlobals, buildLookup, coverageFor } from './aggregat
 import { flattenPlaylists, buildLocalCatalog, applyCatalog, scopedBonus, globalBonus } from './bonus.js';
 import { computeEnriched } from './enrich.js';
 import { computeHistory } from './stats/history.js';
+import { applyHidden } from './hidden.js';
+import { buildAdThemes } from './adThemes.js';
 
-/** raw (from loadRaw) -> normalized, deduped, locally-enriched plays + a report. */
-export function preparePlays(raw) {
+/**
+ * raw (from loadRaw) -> normalized, deduped, locally-enriched plays + a report.
+ * @param {{ hidden?: ReturnType<typeof import('./hidden.js').parseHidden>['entries'] }} [opts]
+ *   hidden: songs never to name (see hidden.js); their plays are flagged, not removed.
+ */
+export function preparePlays(raw, opts = {}) {
   const report = { files: [], droppedRows: 0 };
   let plays = [];
   for (const { file, rows } of raw.streaming) {
@@ -24,6 +30,8 @@ export function preparePlays(raw) {
   const playlists = flattenPlaylists(raw.playlistFiles ?? []);
   const catalog = buildLocalCatalog({ library: raw.library, playlists, plays: d.plays });
   report.albumsFilledLocally = applyCatalog(d.plays, catalog);
+  // After the catalog, so a hidden single's album name is known.
+  report.hidden = applyHidden(d.plays, opts.hidden ?? []);
   return { plays: d.plays, playlists, report };
 }
 
@@ -84,10 +92,17 @@ export function buildOutputs({ plays, playlists, report }, raw, opts = {}) {
       overlapDuplicates: report.overlapDuplicates,
       albumsFilledLocally: report.albumsFilledLocally,
     },
-    bonus: globalBonus({ library: raw.library, playlists, inferences: raw.inferences, marquee: raw.marquee }),
+    bonus: globalBonus({
+      library: raw.library,
+      playlists,
+      inferences: raw.inferences,
+      marquee: raw.marquee,
+      hiddenKeys: new Set(plays.filter((p) => p.hidden).map((p) => p.trackKey)),
+    }),
   };
 
-  return { index, stats, lookup: buildLookup(plays), history: computeHistory(plays, { globals }) };
+  const inf = Array.isArray(raw.inferences?.inferences) ? raw.inferences.inferences : null;
+  return { index, stats, lookup: buildLookup(plays), history: computeHistory(plays, { globals }), ads: inf?.length ? buildAdThemes(inf) : null };
 }
 
 /** Per-scope play slices for the visible scopes in outputs.index.scopes (years by local year, plus "all"). */

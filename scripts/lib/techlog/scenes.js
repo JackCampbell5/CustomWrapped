@@ -2,6 +2,7 @@
 // how its playlists and DJ did, shuffle, notifications, time zones and your app's settings.
 import { modelName } from '../normalize.js';
 import { topNamed } from './fall.js';
+import { radar } from './radar.js';
 import { countBy, dateOf, GB, pct, playsAfter, ranked, round, span, weekOf } from './common.js';
 
 const DAY = 86_400_000;
@@ -352,6 +353,7 @@ export function buildScenes(ev, lib) {
     timeZones: timeZones(ev, lib),
     setup: setup(ev),
     commands: commands(ev),
+    radar: radar(ev, nearbyName),
   };
   return Object.values(parts).some(Boolean) ? parts : null;
 }

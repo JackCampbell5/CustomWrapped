@@ -14,13 +14,24 @@ const PATHS = {
   account: 'M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21a8 8 0 0 1 16 0',
   fall: 'M5 19C5 10 11 4 20 4c0 9-6 15-15 15zM5 19l8-8',
   scenes: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4',
+  picks: 'M9 3h6M10 3v6l-3 4h10l-3-4V3M12 13v8',
+  pin: 'M9 3h6M10 3v6l-3 4h10l-3-4V3M12 13v8',
+  grip: 'M5 9h14M5 15h14',
+  up: 'M12 19V5M6 11l6-6 6 6',
+  down: 'M12 5v14M6 13l6 6 6-6',
   menu: 'M4 7h16M4 12h16M4 17h16',
   close: 'M6 6l12 12M18 6L6 18',
+  sun: 'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z',
+  eyeOff: 'M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2',
+  back: 'M15 6l-6 6 6 6',
+  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
 };
 
-export function Icon({ name, className = 'h-5 w-5' }) {
+export function Icon({ name, className = 'h-5 w-5', filled = false }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={`shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={`shrink-0 ${className}`} fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d={PATHS[name]} />
     </svg>
   );
@@ -37,13 +48,13 @@ export function NavList({ tabs, current, scopeId, onNavigate }) {
             aria-current={t.id === current ? 'page' : undefined}
             onClick={onNavigate}
             className={`flex min-h-11 items-start gap-3 rounded-xl px-3 py-2 transition-colors ${
-              t.id === current ? 'bg-white/10 text-[#efefef]' : 'text-[#c4c4c4] hover:bg-white/5 hover:text-[#efefef]'
+              t.id === current ? 'bg-strong/10 text-fg' : 'text-fg2 hover:bg-strong/5 hover:text-fg'
             }`}
           >
             <Icon name={t.icon} className="mt-0.5 h-5 w-5" />
             <span className="min-w-0">
               <span className="block text-sm font-semibold">{t.label}</span>
-              {t.blurb && <span className="mt-0.5 block text-xs leading-snug text-pretty text-[#9c9c9c]">{t.blurb}</span>}
+              {t.blurb && <span className="mt-0.5 block text-xs leading-snug text-pretty text-muted">{t.blurb}</span>}
             </span>
           </a>
         </li>
@@ -134,7 +145,7 @@ export function Drawer({ id, open, onClose, children, label = 'Explore menu' }) 
         <nav ref={sheet} aria-label="Explore pages" className="Drawer-sheet">
           <div className="flex items-center justify-between px-4 pb-2 pt-4">
             <span className="font-display text-lg font-extrabold">Jack's Wrapped</span>
-            <button ref={closeBtn} type="button" onClick={slideOut} aria-label="Close menu" className="grid h-11 w-11 place-items-center rounded-full text-[#9c9c9c] hover:bg-white/10 hover:text-[#efefef]">
+            <button ref={closeBtn} type="button" onClick={slideOut} aria-label="Close menu" className="grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-strong/10 hover:text-fg">
               <Icon name="close" />
             </button>
           </div>

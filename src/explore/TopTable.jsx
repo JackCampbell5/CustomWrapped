@@ -37,7 +37,7 @@ export default function TopTable({ top, shows, mode, onPick }) {
       <th scope="col" className={`p-0 font-semibold ${align}`} aria-sort={active ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
         <button
           type="button"
-          className={`inline-flex min-h-6 w-full items-center gap-1 px-3 py-2 hover:text-[#efefef] ${align.includes('right') ? 'justify-end' : ''} ${active ? 'text-[#efefef]' : ''}`}
+          className={`inline-flex min-h-6 w-full items-center gap-1 px-3 py-2 hover:text-fg ${align.includes('right') ? 'justify-end' : ''} ${active ? 'text-fg' : ''}`}
           onClick={() => setSort((s) => ({ col, dir: s.col === col ? -s.dir : col === 'name' || col === 'rank' ? 1 : -1 }))}>
           {label}
           <span aria-hidden="true" className="text-[10px]">
@@ -65,10 +65,10 @@ export default function TopTable({ top, shows, mode, onPick }) {
         )}
       </div>
       {/* Scrollable region: focusable so keyboard users can scroll it, named by the caption. */}
-      <div role="region" aria-labelledby={captionId} tabIndex={0} className="max-h-[34rem] overflow-auto rounded-xl border border-white/10">
+      <div role="region" aria-labelledby={captionId} tabIndex={0} className="max-h-[34rem] overflow-auto rounded-xl border border-strong/10">
         <table className="w-full min-w-[28rem] text-sm tabular-nums">
           <caption id={captionId} className="sr-only">Top {k} ranked by {by === 'byMinutes' ? 'minutes' : 'plays'}</caption>
-          <thead className="sticky top-0 z-10 bg-[#191919] text-[#9c9c9c]">
+          <thead className="sticky top-0 z-10 bg-surface text-muted">
             <tr>
               {header('rank', '#', 'w-12 text-left')}
               {header('name', k === 'artists' ? 'Artist' : k === 'tracks' ? 'Song' : k === 'albums' ? 'Album' : 'Show')}
@@ -81,20 +81,20 @@ export default function TopTable({ top, shows, mode, onPick }) {
           </thead>
           <tbody>
             {rows.map((x) => (
-              <tr key={x.key} className="border-t border-white/5 hover:bg-white/[0.03]">
-                <td className="px-3 py-1.5 text-[#9c9c9c]">{x.rank}</td>
+              <tr key={x.key} className="border-t border-strong/5 hover:bg-strong/[0.03]">
+                <td className="px-3 py-1.5 text-muted">{x.rank}</td>
                 <td className="px-3 py-1.5">
                   <button type="button" className="flex min-w-0 items-center gap-3 text-left" onClick={() => onPick?.(x, k)} disabled={!onPick}>
                     <Art kind={k} item={x} small round={k === 'artists'} className="h-9 w-9 shrink-0 rounded-md" />
                     <span className="min-w-0">
-                      <span className="block truncate font-medium text-[#efefef] hover:underline">{x.name}</span>
-                      {x.artist && <span className="block truncate text-xs text-[#9c9c9c]">{x.artist}</span>}
+                      <span className="block truncate font-medium text-fg hover:underline">{x.name}</span>
+                      {x.artist && <span className="block truncate text-xs text-muted">{x.artist}</span>}
                     </span>
                   </button>
                 </td>
-                <td className="px-3 py-1.5 text-right text-[#efefef]">{int(x.minutes)}</td>
-                <td className="px-3 py-1.5 text-right text-[#efefef]">{int(x.plays)}</td>
-                <td className="hidden px-3 py-1.5 text-right text-xs text-[#9c9c9c] md:table-cell">
+                <td className="px-3 py-1.5 text-right text-fg">{int(x.minutes)}</td>
+                <td className="px-3 py-1.5 text-right text-fg">{int(x.plays)}</td>
+                <td className="hidden px-3 py-1.5 text-right text-xs text-muted md:table-cell">
                   {x.first ? `${dateShortYear(x.first)} · ${dateShortYear(x.last)}` : ''}
                 </td>
               </tr>

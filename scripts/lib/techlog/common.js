@@ -1,6 +1,7 @@
 // Helpers shared by the technical-log stats.
 import { STREAM_MS } from '../config.js';
 import { localParts, daysBetween, addDays, dowOfDate } from '../time.js';
+import { itemKey } from '../normalize.js';
 
 export const round = (x, d = 1) => Math.round(x * 10 ** d) / 10 ** d;
 export const pct = (a, b) => (b ? round((a / b) * 100) : 0);
@@ -88,7 +89,7 @@ export function nameMerger() {
  * @param {{ streaming: {rows: any[]}[], playlistFiles?: any[] }} raw  from loadRaw()
  * @returns {{ named: (uri: string) => ({name: string, artist: string, uri: string} | null), playsOf: (uri: string) => number[], streams: {t: number, uri: string}[], playlists: {name: string, items: {uri: string, added: string}[]}[] }}
  */
-export function buildLibrary(raw) {
+export function buildLibrary(raw, { hiddenKeys } = {}) {
   const names = new Map();
   const plays = new Map();
   const streams = [];
@@ -125,10 +126,12 @@ export function buildLibrary(raw) {
   }
 
   return {
+    // Hidden songs (data/hidden.local.json) are never named; artistOf still credits their artist.
     named: (uri) => {
       const n = uri && names.get(uri);
-      return n ? { name: n.name, artist: n.artist, uri } : null;
+      return n && !(hiddenKeys?.has(itemKey(n.artist, n.name)) && !n.episode) ? { name: n.name, artist: n.artist, uri } : null;
     },
+    artistOf: (uri) => (uri && names.get(uri)?.artist) || null,
     playsOf: (uri) => plays.get(uri) ?? [],
     streams,
     playlists,

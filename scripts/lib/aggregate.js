@@ -57,8 +57,11 @@ function ranked(map, by, n = TOP_N) {
 const both = (map, n) => ({ byMinutes: ranked(map, 'minutes', n), byPlays: ranked(map, 'plays', n) });
 
 const describeTrack = (p) => ({ name: p.track, artist: p.artist, album: p.album, uri: p.trackUri });
+/** For a one-off mention of a specific play (a date's "first play"): a hidden song keeps only its artist. */
+const describePlay = (p) => (p.hidden ? { artist: p.artist } : describeTrack(p));
 const describeArtist = (p) => ({ name: p.artist });
-const albumKeyOf = (p) => (p.album ? `${norm(p.artist)}|${norm(p.album)}` : null);
+// A hidden single (album titled like the song) stays out of album tallies: the album would name it.
+const albumKeyOf = (p) => (p.album && !p.hideAlbum ? `${norm(p.artist)}|${norm(p.album)}` : null);
 const describeAlbum = (p) => ({ name: p.album, artist: p.artist });
 
 // ---------------------------------------------------------------- coverage
@@ -152,6 +155,10 @@ export function computeStats(plays, ctx) {
   const music = plays.filter((p) => p.kind === 'track');
   const known = music.filter((p) => !p.unknown);
   const knownStreams = known.filter(isStream);
+  // Songs that may be named. Hidden songs (data/hidden.local.json) still count in totals and for
+  // their artist, but never in a song list or mention.
+  const named = known.filter((p) => !p.hidden);
+  const namedStreams = knownStreams.filter((p) => !p.hidden);
   const episodes = plays.filter((p) => p.kind === 'episode');
   const coverage = coverageFor(scope, plays);
 
@@ -159,7 +166,7 @@ export function computeStats(plays, ctx) {
   const msPodcast = sum(episodes, (p) => p.msPlayed);
 
   // ---- top lists
-  const trackMap = tally(known, (p) => p.trackKey, describeTrack);
+  const trackMap = tally(named, (p) => p.trackKey, describeTrack);
   const artistMap = tally(known, (p) => p.artistKey, describeArtist);
   const albumMap = tally(known, albumKeyOf, describeAlbum);
   const msWithAlbum = sum(known, (p) => (p.album ? p.msPlayed : 0));
@@ -214,7 +221,7 @@ export function computeStats(plays, ctx) {
   let topArtist = null;
   if (topArtistEntry) {
     const theirs = known.filter((p) => p.artistKey === topArtistEntry.key);
-    const theirTracks = tally(theirs, (p) => p.trackKey, describeTrack);
+    const theirTracks = tally(theirs.filter((p) => !p.hidden), (p) => p.trackKey, describeTrack);
     const perMonth = new Map();
     for (const p of theirs) perMonth.set(monthOf(p), (perMonth.get(monthOf(p)) ?? 0) + p.msPlayed);
     const peak = [...perMonth.entries()].sort((a, b) => b[1] - a[1])[0];
@@ -225,8 +232,8 @@ export function computeStats(plays, ctx) {
       minutes: toMin(topArtistEntry.ms),
       plays: topArtistEntry.plays,
       pctOfListening: pct(topArtistEntry.ms, msMusic),
-      uniqueTracks: theirTracks.size,
-      firstPlayInScope: { date: theirs[0].date, track: theirs[0].track },
+      uniqueTracks: new Set(theirs.map((p) => p.trackKey)).size,
+      firstPlayInScope: { date: theirs[0].date, track: theirs[0].hidden ? undefined : theirs[0].track },
       firstPlayEver: firstEver ?? null,
       topTracks: ranked(theirTracks, 'plays', 5),
       peakMonth: peak ? { month: peak[0], minutes: toMin(peak[1]) } : null,
@@ -257,7 +264,7 @@ export function computeStats(plays, ctx) {
       date: busiest[0],
       minutes: toMin(busiest[1].music),
       streams: busiest[1].streams,
-      topTracks: ranked(tally(that, (p) => p.trackKey, describeTrack), 'plays', 5),
+      topTracks: ranked(tally(that.filter((p) => !p.hidden), (p) => p.trackKey, describeTrack), 'plays', 5),
       topArtists: ranked(tally(that, (p) => p.artistKey, describeArtist), 'minutes', 3),
     };
   }
@@ -350,10 +357,10 @@ export function computeStats(plays, ctx) {
     weekdayVsWeekend,
     activeDays: activeDays.length,
     avgMinutesPerActiveDay: activeDays.length ? toMin(allMs / activeDays.length) : 0,
-    firstPlay: firstStream ? { date: firstStream.date, ts: firstStream.ts, ...describeTrack(firstStream) } : null,
+    firstPlay: firstStream ? { date: firstStream.date, ts: firstStream.ts, ...describePlay(firstStream) } : null,
   };
 
-  const quirks = computeQuirks({ known, knownStreams, months, coverage, scope, globals, trackMap, artistMap, sessions });
+  const quirks = computeQuirks({ known, knownStreams, named, namedStreams, months, coverage, scope, globals, trackMap, artistMap, sessions });
   const podcasts = computePodcasts(episodes);
   const extended = computeExtended(plays);
   const listening = computeListening(plays, { by: scope.year != null ? 'month' : 'year' });
@@ -397,10 +404,10 @@ export function funPercentile(minutes, scale) {
 }
 
 // ---------------------------------------------------------------- quirks
-function computeQuirks({ known, knownStreams, months, coverage, scope, globals, trackMap, artistMap, sessions }) {
+function computeQuirks({ known, knownStreams, named, namedStreams, months, coverage, scope, globals, trackMap, artistMap, sessions }) {
   // most skipped
   const skipMap = new Map();
-  for (const p of known) {
+  for (const p of named) {
     let e = skipMap.get(p.trackKey);
     if (!e) skipMap.set(p.trackKey, (e = { ...describeTrack(p), skips: 0, rows: 0 }));
     e.rows++;
@@ -414,7 +421,7 @@ function computeQuirks({ known, knownStreams, months, coverage, scope, globals, 
 
   // obsessions: most streams of one track in one day (each track listed once)
   const dayCount = new Map();
-  for (const p of knownStreams) {
+  for (const p of namedStreams) {
     const k = `${p.trackKey}\u0000${p.date}`;
     dayCount.set(k, (dayCount.get(k) ?? 0) + 1);
   }
@@ -444,7 +451,7 @@ function computeQuirks({ known, knownStreams, months, coverage, scope, globals, 
     }
   }
   const onRepeat = [...bestRun.entries()]
-    .filter(([, v]) => v.run >= 2)
+    .filter(([tk, v]) => v.run >= 2 && trackMap.has(tk))
     .sort((a, b) => b[1].run - a[1].run)
     .slice(0, 10)
     .map(([tk, v]) => {
@@ -456,7 +463,7 @@ function computeQuirks({ known, knownStreams, months, coverage, scope, globals, 
   const soundtrack = months.map((month) => {
     const inMonth = known.filter((p) => p.date.startsWith(month));
     if (!inMonth.length) return { month, track: null, artist: null };
-    const t = ranked(tally(inMonth, (p) => p.trackKey, describeTrack), 'plays', 1)[0] ?? null;
+    const t = ranked(tally(inMonth.filter((p) => !p.hidden), (p) => p.trackKey, describeTrack), 'plays', 1)[0] ?? null;
     const a = ranked(tally(inMonth, (p) => p.artistKey, describeArtist), 'minutes', 1)[0] ?? null;
     return { month, track: t, artist: a };
   });
@@ -488,7 +495,7 @@ function computeQuirks({ known, knownStreams, months, coverage, scope, globals, 
     m.set(p.trackKey, (m.get(p.trackKey) ?? 0) + 1);
   }
   const oneHitArtists = [...artistTracks.entries()]
-    .filter(([, m]) => m.size === 1 && [...m.values()][0] >= 10)
+    .filter(([, m]) => m.size === 1 && [...m.values()][0] >= 10 && trackMap.has([...m.keys()][0]))
     .map(([ak, m]) => {
       const [tk, n] = [...m.entries()][0];
       const t = trackMap.get(tk);
@@ -499,7 +506,7 @@ function computeQuirks({ known, knownStreams, months, coverage, scope, globals, 
 
   // per-track stream dates (used by binge/abandon + longest-loved)
   const streamDates = new Map();
-  for (const p of knownStreams) {
+  for (const p of namedStreams) {
     if (!streamDates.has(p.trackKey)) streamDates.set(p.trackKey, []);
     streamDates.get(p.trackKey).push(p.date);
   }
@@ -544,17 +551,17 @@ function computeQuirks({ known, knownStreams, months, coverage, scope, globals, 
   let latest = null;
   let earliest = null;
   for (const s of sessions) {
-    const named = s.items.filter((p) => !p.unknown);
-    if (!named.length) continue;
+    const nameable = s.items.filter((p) => !p.unknown && !p.hidden);
+    if (!nameable.length) continue;
     const e = localParts(s.end);
     const st = localParts(s.start);
     const endMod = e.hour * 60 + e.minute;
     const startMod = st.hour * 60 + st.minute;
     if ((e.hour >= 20 || e.hour < 5) && s.end - s.start < 12 * 3_600_000) {
       const late = (endMod - 20 * 60 + 1440) % 1440;
-      if (!latest || late > latest.late) latest = { late, at: e, p: named[named.length - 1] };
+      if (!latest || late > latest.late) latest = { late, at: e, p: nameable[nameable.length - 1] };
     }
-    if (st.hour >= 5 && st.hour < 12 && (!earliest || startMod < earliest.mod)) earliest = { mod: startMod, at: st, p: named[0] };
+    if (st.hour >= 5 && st.hour < 12 && (!earliest || startMod < earliest.mod)) earliest = { mod: startMod, at: st, p: nameable[0] };
   }
   const moment = (x) => {
     if (!x) return null;
@@ -706,7 +713,8 @@ export function buildGlobals(allPlays) {
   const artistFirst = new Map();
   for (const p of allPlays) {
     if (p.kind !== 'track' || p.unknown || !isStream(p)) continue;
-    if (!artistFirst.has(p.artistKey)) artistFirst.set(p.artistKey, { date: p.date, track: p.track });
+    // A hidden song keeps its date (the artist still counts) but not its name.
+    if (!artistFirst.has(p.artistKey)) artistFirst.set(p.artistKey, p.hidden ? { date: p.date } : { date: p.date, track: p.track });
   }
   // Home = the country with the most listening across all time (a year abroad is still a trip).
   const countryMs = new Map();
@@ -749,7 +757,7 @@ export function buildLookup(allPlays) {
   const eps = allPlays.filter((p) => p.kind === 'episode');
   return {
     artists: build(known, (p) => p.artistKey, (p) => ({ n: p.artist })),
-    tracks: build(known, (p) => p.trackKey, (p) => ({ n: p.track, a: p.artist, u: p.trackUri })),
+    tracks: build(known.filter((p) => !p.hidden), (p) => p.trackKey, (p) => ({ n: p.track, a: p.artist, u: p.trackUri })),
     shows: build(eps, (p) => p.artistKey, (p) => ({ n: p.show })),
   };
 }

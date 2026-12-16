@@ -236,8 +236,8 @@ export function dj(ev, lib) {
   }
   const artists = new Map();
   for (const r of served) {
-    const n = lib.named(r.uri);
-    if (n?.artist) artists.set(n.artist, (artists.get(n.artist) ?? 0) + 1);
+    const artist = lib.artistOf(r.uri);
+    if (artist) artists.set(artist, (artists.get(artist) ?? 0) + 1);
   }
   return {
     sessions: new Set(served.map((r) => r.decision).filter(Boolean)).size || new Set(said.map((r) => dateOf(r.t))).size,

@@ -25,7 +25,7 @@ export function MonthlyChart({ rows, mode = 'both', many = rows.length > 14, hei
             <CartesianGrid vertical={false} stroke={T.grid} />
             <XAxis dataKey="month" tickFormatter={label} {...axisProps} interval={many ? 'preserveStartEnd' : 0} minTickGap={12} />
             <YAxis tickFormatter={yTick} {...axisProps} axisLine={false} width={48} />
-            <Tooltip cursor={{ fill: 'rgba(255,255,255,0.05)' }} content={<ChartTip formatLabel={monthYear} formatValue={(v) => `${int(v)} min`} />} />
+            <Tooltip cursor={{ fill: T.hover }} content={<ChartTip formatLabel={monthYear} formatValue={(v) => `${int(v)} min`} />} />
             {series.length > 1 && <Legend iconType="rect" iconSize={10} wrapperStyle={{ color: T.text2, fontSize: 12, paddingTop: 8 }} />}
             {series.map(([key, name, color], i) => (
               <Bar
@@ -60,10 +60,10 @@ export function HBarList({ items, color = MUSIC, format = (v) => int(v) }) {
     <ul className="flex flex-col gap-2.5">
       {items.map((x) => (
         <li key={x.label} className="grid grid-cols-[minmax(6rem,10rem)_1fr] items-center gap-3 text-sm">
-          <span className="truncate text-[#efefef]">{x.label}</span>
+          <span className="truncate text-fg">{x.label}</span>
           <span className="flex items-center gap-2">
             <span className="h-3 max-h-6 rounded-r-[4px]" style={{ width: `${(x.value / max) * 85}%`, minWidth: x.value ? 2 : 0, background: color }} />
-            <span className="tabular-nums text-[#9c9c9c]">{format(x.value)}</span>
+            <span className="tabular-nums text-muted">{format(x.value)}</span>
           </span>
         </li>
       ))}
@@ -81,7 +81,7 @@ export function HourHeatmap({ grid }) {
         <div className="grid min-w-[560px] gap-[2px]" style={{ gridTemplateColumns: '2.5rem repeat(24, minmax(0,1fr))' }} role="img" aria-label="Minutes listened by day of week and hour">
           {grid.map((row, d) => (
             <div key={d} className="contents">
-              <span className="self-center text-xs text-[#9c9c9c]">{DAYS[d].slice(0, 3)}</span>
+              <span className="self-center text-xs text-muted">{DAYS[d].slice(0, 3)}</span>
               {row.map((v, h) => (
                 <span key={h} className="aspect-square rounded-[3px] outline-none hover:brightness-125 focus:brightness-125" style={{ background: color(v) }} {...tip(`${int(v)} min`, `${DAYS[d]}, ${hourLabel(h)}`)} />
               ))}
@@ -89,7 +89,7 @@ export function HourHeatmap({ grid }) {
           ))}
           <span />
           {Array.from({ length: 24 }, (_, h) => (
-            <span key={h} className="text-center text-[10px] text-[#9c9c9c]">
+            <span key={h} className="text-center text-[10px] text-muted">
               {h % 3 === 0 ? hourLabel(h) : ''}
             </span>
           ))}
@@ -103,7 +103,7 @@ export function HourHeatmap({ grid }) {
 
 export function SeqLegend({ less = 'Less', more = 'More' }) {
   return (
-    <div className="mt-3 flex items-center gap-1.5 text-xs text-[#9c9c9c]" aria-hidden="true">
+    <div className="mt-3 flex items-center gap-1.5 text-xs text-muted" aria-hidden="true">
       {less}
       {[T.empty, ...T.seq].map((c) => (
         <span key={c} className="h-3 w-3 rounded-[3px]" style={{ background: c }} />
@@ -114,7 +114,7 @@ export function SeqLegend({ less = 'Less', more = 'More' }) {
 }
 
 /** Busiest-day outline: a hue the blue ramp never uses, so it stands out on light and dark cells alike. */
-const HIGHLIGHT = T.series[1];
+const highlightColor = () => T.series[1];
 
 const dayValue = (calendar, d, mode) => {
   const c = calendar[d];
@@ -205,7 +205,7 @@ export function CalendarHeatmap({ year, calendar, mode = 'music', color: shared,
               height={cell}
               rx="2.5"
               fill={color(v)}
-              stroke={d === highlight ? HIGHLIGHT : undefined}
+              stroke={d === highlight ? highlightColor() : undefined}
               strokeWidth={d === highlight ? 2 : undefined}
               className="outline-none hover:brightness-125"
               {...tip(`${int(v)} min`, `${fullDate(d)}${d === highlight ? ' · busiest day' : ''}`)}
@@ -226,7 +226,7 @@ export function HistoryChart({ rows, color = MUSIC }) {
           <CartesianGrid vertical={false} stroke={T.grid} />
           <XAxis dataKey="month" tickFormatter={monthYear} {...axisProps} minTickGap={16} />
           <YAxis allowDecimals={false} {...axisProps} axisLine={false} width={36} />
-          <Tooltip cursor={{ fill: 'rgba(255,255,255,0.05)' }} content={<ChartTip formatLabel={monthYear} formatValue={(v) => `${int(v)} plays`} />} />
+          <Tooltip cursor={{ fill: T.hover }} content={<ChartTip formatLabel={monthYear} formatValue={(v) => `${int(v)} plays`} />} />
           <Bar dataKey="plays" name="Plays" fill={color} maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
@@ -254,7 +254,7 @@ export function PeriodBars({ rows, series, format = (v) => int(v), axisFormat = 
             <CartesianGrid vertical={false} stroke={T.grid} />
             <XAxis dataKey="period" tickFormatter={(p) => periodLabel(p)} {...axisProps} interval="preserveStartEnd" minTickGap={8} />
             <YAxis tickFormatter={axisFormat} {...axisProps} axisLine={false} width={48} domain={domain} />
-            <Tooltip cursor={{ fill: 'rgba(255,255,255,0.05)' }} content={<ChartTip formatLabel={(p) => periodLabel(p, true)} formatValue={format} />} />
+            <Tooltip cursor={{ fill: T.hover }} content={<ChartTip formatLabel={(p) => periodLabel(p, true)} formatValue={format} />} />
             {/* Legend in series order (matches the stack), not alphabetical. */}
             {stacked && <Legend iconType="rect" iconSize={10} itemSorter={(item) => series.findIndex((s) => s[1] === item.value)} wrapperStyle={{ color: T.text2, fontSize: 12, paddingTop: 8 }} />}
             {series.map(([key, name, color], i) => (
@@ -302,23 +302,23 @@ export function EraTimeline({ eras }) {
       <ol className="flex flex-col gap-2">
         {eras.map((e) => (
           <li key={e.name} className="grid grid-cols-[minmax(7rem,11rem)_1fr_4.5rem] items-center gap-3 text-sm">
-            <span className="truncate text-[#efefef]">{e.name}</span>
+            <span className="truncate text-fg">{e.name}</span>
             <span className="relative h-4">
               <span aria-hidden="true" className="absolute top-1/2 h-0.5 -translate-y-1/2 rounded-full" style={{ left: `${x(e.first)}%`, width: `${Math.max(0.4, x(e.last) - x(e.first))}%`, background: T.axis }} />
               <span
                 tabIndex={0}
-                className="absolute inset-y-0.5 rounded-[4px] outline-none focus-visible:outline-2 focus-visible:outline-white"
+                className="absolute inset-y-0.5 rounded-[4px] outline-none focus-visible:outline-2 focus-visible:outline-strong"
                 style={{ left: `${x(e.mainFrom)}%`, width: `${Math.max(0.8, x(e.mainTo) - x(e.mainFrom))}%`, background: MUSIC }}
                 aria-label={`${e.name}: mostly ${fmt(e.mainFrom)} to ${fmt(e.mainTo)}, ${int(e.hours)} hours`}
                 {...tip(`${int(e.hours)} hours`, `${e.name} · mostly ${fmt(e.mainFrom)} – ${fmt(e.mainTo)} (first ${fmt(e.first)}, last ${fmt(e.last)})`)}
               />
             </span>
-            <span className="text-right tabular-nums text-[#9c9c9c]">{int(e.hours)} h</span>
+            <span className="text-right tabular-nums text-muted">{int(e.hours)} h</span>
           </li>
         ))}
       </ol>
       {ticks.length > 0 && (
-        <div aria-hidden="true" className="mt-2 grid grid-cols-[minmax(7rem,11rem)_1fr_4.5rem] gap-3 text-xs text-[#9c9c9c]">
+        <div aria-hidden="true" className="mt-2 grid grid-cols-[minmax(7rem,11rem)_1fr_4.5rem] gap-3 text-xs text-muted">
           <span />
           <span className="relative h-4">
             {ticks.map(([label, pos]) => (
@@ -364,7 +364,7 @@ export function ArcHeatmap({ arcs, years }) {
                 Artist
               </th>
               {years.map((y) => (
-                <th key={y} scope="col" className="px-1 pb-1 text-center text-xs font-normal text-[#9c9c9c]">
+                <th key={y} scope="col" className="px-1 pb-1 text-center text-xs font-normal text-muted">
                   {y}
                 </th>
               ))}
@@ -373,7 +373,7 @@ export function ArcHeatmap({ arcs, years }) {
           <tbody>
             {arcs.map((a) => (
               <tr key={a.key}>
-                <th scope="row" className="max-w-[11rem] truncate pr-3 text-left font-normal text-[#efefef]">
+                <th scope="row" className="max-w-[11rem] truncate pr-3 text-left font-normal text-fg">
                   {a.name}
                 </th>
                 {a.minutes.map((m, i) => (
@@ -419,8 +419,8 @@ export function DailyCalendars({ calendar, years, mode = 'music', range }) {
   const hasOutside = Boolean(range) && years.some((y) => `${y}-01-01` < range.first || `${y}-12-31` > range.last);
   return (
     <>
-      <div aria-hidden="true" className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#9c9c9c]">
-        <span className="font-semibold text-[#efefef]">Minutes a day</span>
+      <div aria-hidden="true" className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
+        <span className="font-semibold text-fg">Minutes a day</span>
         {scale.legend.map((l) => (
           <span key={l.label} className="flex items-center gap-1.5">
             <span className="h-3 w-3 rounded-[3px]" style={{ background: l.color }} />
@@ -428,12 +428,12 @@ export function DailyCalendars({ calendar, years, mode = 'music', range }) {
           </span>
         ))}
         <span className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-[3px] border-2" style={{ borderColor: HIGHLIGHT }} />
+          <span className="h-3 w-3 rounded-[3px] border-2" style={{ borderColor: highlightColor() }} />
           Busiest day
         </span>
         {hasOutside && (
           <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-[3px] border border-[#303030]" />
+            <span className="h-3 w-3 rounded-[3px] border border-line" />
             Before you joined or after your export
           </span>
         )}
@@ -443,7 +443,7 @@ export function DailyCalendars({ calendar, years, mode = 'music', range }) {
           <li key={y.year} className={i > 0 ? 'defer-render' : ''}>
             <div className="mb-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
               {!single && <h4 className="font-display text-xl font-extrabold tabular-nums">{y.year}</h4>}
-              <p className="text-sm text-[#9c9c9c]">
+              <p className="text-sm text-muted">
                 {int(y.total)} {unit} min · {int(y.active)} days listened
                 {y.busiest ? ` · busiest ${shortDate(y.busiest.date)} (${int(y.busiest.minutes)} min)` : ''}
               </p>

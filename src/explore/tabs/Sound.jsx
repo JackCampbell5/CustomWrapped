@@ -14,7 +14,7 @@ export default function Sound({ s }) {
           {e.decades && (
             <Card title="Release decades" subtitle={`Average release year ${e.decades.avgReleaseYear} · covers ${e.decades.coveragePct}% of listening`}>
               <HBarList items={e.decades.list.map((d) => ({ label: d.decade, value: d.pct }))} format={(v) => `${v}%`} />
-              {e.decades.oldest && <p className="mt-3 text-sm text-[#9c9c9c]">Oldest favorite: {e.decades.oldest.name} ({e.decades.oldest.year})</p>}
+              {e.decades.oldest && <p className="mt-3 text-sm text-muted">Oldest favorite: {e.decades.oldest.name} ({e.decades.oldest.year})</p>}
             </Card>
           )}
           <div className="grid gap-3">
@@ -25,7 +25,7 @@ export default function Sound({ s }) {
             {e.genres ? (
               <HBarList items={e.genres.top.map((g) => ({ label: g.name, value: g.pct }))} format={(v) => `${v}%`} />
             ) : (
-              <p className="text-sm text-[#9c9c9c]">Spotify didn't return genres for your artists (common for new developer apps since the 2026 API changes).</p>
+              <p className="text-sm text-muted">Spotify didn't return genres for your artists (common for new developer apps since the 2026 API changes).</p>
             )}
           </Card>
         </div>

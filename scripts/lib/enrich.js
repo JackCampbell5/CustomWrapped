@@ -2,7 +2,7 @@
 // build art/metadata from the cache (so re-runs and offline runs make zero calls).
 import { itemKey, norm } from './normalize.js';
 import { STREAM_MS } from './config.js';
-import { ForbiddenError, QuotaError, trimTrack, trimArtist, trimShow, trimAlbum } from './spotify/api.js';
+import { CallLimitError, ForbiddenError, QuotaError, trimTrack, trimArtist, trimShow, trimAlbum } from './spotify/api.js';
 import { bestTrackMatch, bestNameMatch, similarity } from './spotify/match.js';
 
 export const ENRICH_LIMITS = { tracks: 100, artists: 100, albums: 50, shows: 20 };
@@ -17,7 +17,8 @@ function topKeys(plays, keyOf, n) {
   return [...ms.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => k);
 }
 
-const albumKeyOf = (p) => (p.album ? itemKey(p.artist, p.album) : null);
+// Hidden songs (data/hidden.local.json) are never looked up, and neither is a hidden single's album.
+const albumKeyOf = (p) => (p.album && !p.hideAlbum ? itemKey(p.artist, p.album) : null);
 
 /** Walk stats JSON and collect track keys referenced anywhere (quirks, deep dives...). */
 function referencedTrackKeys(node, out = new Set()) {
@@ -40,11 +41,13 @@ export function collectTargets(plays, stats) {
   const info = { tracks: new Map(), artists: new Map(), albums: new Map(), shows: new Map() };
   for (const p of plays) {
     if (p.kind === 'track' && !p.unknown) {
-      const t = info.tracks.get(p.trackKey);
-      if (!t) info.tracks.set(p.trackKey, { name: p.track, artist: p.artist, uri: p.trackUri, album: p.album });
-      else {
-        t.uri ??= p.trackUri;
-        t.album ??= p.album;
+      if (!p.hidden) {
+        const t = info.tracks.get(p.trackKey);
+        if (!t) info.tracks.set(p.trackKey, { name: p.track, artist: p.artist, uri: p.trackUri, album: p.album });
+        else {
+          t.uri ??= p.trackUri;
+          t.album ??= p.album;
+        }
       }
       if (!info.artists.has(p.artistKey)) info.artists.set(p.artistKey, { name: p.artist });
       const ak = albumKeyOf(p);
@@ -63,7 +66,7 @@ export function collectTargets(plays, stats) {
   for (const ps of scopes.values()) {
     const music = ps.filter((p) => p.kind === 'track' && !p.unknown);
     const eps = ps.filter((p) => p.kind === 'episode');
-    for (const k of topKeys(music, (p) => p.trackKey, ENRICH_LIMITS.tracks)) want.tracks.add(k);
+    for (const k of topKeys(music.filter((p) => !p.hidden), (p) => p.trackKey, ENRICH_LIMITS.tracks)) want.tracks.add(k);
     for (const k of topKeys(music, (p) => p.artistKey, ENRICH_LIMITS.artists)) want.artists.add(k);
     for (const k of topKeys(music, albumKeyOf, ENRICH_LIMITS.albums)) want.albums.add(k);
     for (const k of topKeys(eps, (p) => p.artistKey, ENRICH_LIMITS.shows)) want.shows.add(k);
@@ -100,7 +103,11 @@ export async function resolveTargets(targets, { api, cache, log = () => {}, onFo
         if (await onForbidden()) return call(fn);
       }
       online = false;
-      stats.stoppedReason = e instanceof QuotaError ? `quota: ${e.message}` : e instanceof ForbiddenError ? 'API returned 403 (access denied)' : e.message;
+      stats.stoppedReason = e instanceof CallLimitError
+        ? `${e.message}; run the build again to fetch the rest`
+        : e instanceof QuotaError
+          ? `quota: ${e.message}`
+          : e instanceof ForbiddenError ? 'API returned 403 (access denied)' : e.message;
       log(`  ! Stopping API calls: ${stats.stoppedReason}. Using what is cached so far.`);
       return undefined;
     }
@@ -328,7 +335,7 @@ export function computeEnriched(plays, meta) {
     yearSum += y * p.msPlayed;
     const d = `${Math.floor(y / 10) * 10}s`;
     decadeMs.set(d, (decadeMs.get(d) ?? 0) + p.msPlayed);
-    if (p.msPlayed >= STREAM_MS) {
+    if (p.msPlayed >= STREAM_MS && !p.hidden) {
       const e = oldestByTrack.get(p.trackKey) ?? { name: p.track, artist: p.artist, year: y, plays: 0 };
       e.plays++;
       oldestByTrack.set(p.trackKey, e);

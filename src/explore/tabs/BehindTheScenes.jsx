@@ -5,13 +5,14 @@ import * as f from '../../lib/format.js';
 import { HBarList, PeriodBars } from '../charts.jsx';
 import { Bars, RankGrid, ShuffleScatter, SongCard, SongList, ZoneStrip } from '../techCharts.jsx';
 import { T } from '../theme.js';
-import { Card, Section, StatTile } from '../ui.jsx';
+import { Card, Section, StatTile, TableView } from '../ui.jsx';
+import { BluetoothRadar, NearRadar, RadarCard } from '../viz/SpotifyRadar.jsx';
 
 const range = (w) => (w ? `${w.first.slice(0, 4) === w.last.slice(0, 4) ? f.dateShort(w.first) : f.dateShortYear(w.first)} – ${f.dateShortYear(w.last)}` : '');
 const gb = (v) => (v >= 10 ? `${f.int(v)} GB` : `${f.one(v)} GB`);
 const times = (x) => `${f.int(x.count)}×`;
 
-function Data({ d }) {
+export function Data({ d }) {
   return (
     <Section id="data-used" title="Data used" subtitle={`Audio Spotify downloaded or played from storage, ${range(d.span)}.`}>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -25,12 +26,7 @@ function Data({ d }) {
         <Card title="Week by week" subtitle="GB per week, by where it came from" className="xl:col-span-2">
           <PeriodBars
             rows={d.byWeek}
-            series={[
-              ['wifi', 'Wi-Fi', T.series[0]],
-              ['cell', 'Cellular', T.series[1]],
-              ...(d.ethernetGB >= 0.1 ? [['ethernet', 'Ethernet', T.series[3]]] : []),
-              ['cache', 'From your device', T.series[2]],
-            ]}
+            series={[['wifi', 'Wi-Fi', T.series[0]], ['cell', 'Cellular', T.series[1]], ...(d.ethernetGB >= 0.1 ? [['ethernet', 'Ethernet', T.series[3]]] : []), ['cache', 'From your device', T.series[2]]]}
             format={(v) => `${f.one(v)} GB`}
             axisFormat={(v) => f.one(v)}
             caption="GB per week"
@@ -39,38 +35,38 @@ function Data({ d }) {
         </Card>
         <Card title="What the data was">
           <HBarList items={d.byType.map((x) => ({ label: x.label[0].toUpperCase() + x.label.slice(1), value: x.gb }))} format={gb} />
-          {d.downloadedPct != null && <p className="mt-4 text-sm text-pretty text-[#9c9c9c]">{d.downloadedPct}% of your plays were songs you’d downloaded.</p>}
+          {d.downloadedPct != null && <p className="mt-4 text-sm text-pretty text-muted">{d.downloadedPct}% of your plays were songs you’d downloaded.</p>}
         </Card>
       </div>
     </Section>
   );
 }
 
-function Algorithms({ rows }) {
+export function Algorithms({ rows }) {
   return (
     <Section id="algorithms" title="Spotify’s picks, graded" subtitle="For each song Spotify served you: was it new to you, and did you play it afterwards (30s+, any time later)?">
       <div className="grid gap-3 md:grid-cols-3">
         {rows.map((r) => (
           <Card key={r.id} title={r.label} subtitle={range(r.span)}>
             <p className="font-display text-5xl font-extrabold tabular-nums">{r.playedPct}%</p>
-            <p className="text-sm text-[#9c9c9c]">of {f.int(r.served)} songs you played later</p>
+            <p className="text-sm text-muted">of {f.int(r.served)} songs you played later</p>
             <dl className="mt-4 grid grid-cols-3 gap-2 text-sm">
               <div>
-                <dt className="text-xs text-[#9c9c9c]">New to you</dt>
+                <dt className="text-xs text-muted">New to you</dt>
                 <dd className="tabular-nums">{f.int(r.fresh)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-[#9c9c9c]">New & played</dt>
+                <dt className="text-xs text-muted">New & played</dt>
                 <dd className="tabular-nums">{f.int(r.freshPlayed)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-[#9c9c9c]">5+ plays</dt>
+                <dt className="text-xs text-muted">5+ plays</dt>
                 <dd className="tabular-nums">{f.int(r.favorites)}</dd>
               </div>
             </dl>
             {r.finds.length > 0 && (
               <div className="mt-5">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#9c9c9c]">Best finds</p>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Best finds</p>
                 <SongList items={r.finds} value={(x) => `${f.int(x.count)} plays`} n={3} />
               </div>
             )}
@@ -81,9 +77,13 @@ function Algorithms({ rows }) {
   );
 }
 
-function OnRepeat({ o }) {
+export function OnRepeat({ o }) {
   return (
-    <Section id="on-repeat-weekly" title="On Repeat, snapshot by snapshot" subtitle={`Spotify rebuilt your On Repeat playlist ${o.dates.length} times, ${f.dateShort(o.dates[0])} – ${f.dateShortYear(o.dates.at(-1))}. Rows are the songs that stayed longest.`}>
+    <Section
+      id="on-repeat-weekly"
+      title="On Repeat, snapshot by snapshot"
+      subtitle={`Spotify rebuilt your On Repeat playlist ${o.dates.length} times, ${f.dateShort(o.dates[0])} – ${f.dateShortYear(o.dates.at(-1))}. Rows are the songs that stayed longest.`}
+    >
       <Card>
         <RankGrid rows={o.rows} dates={o.dates} size={o.size} />
       </Card>
@@ -97,7 +97,7 @@ function OnRepeat({ o }) {
   );
 }
 
-function Shuffle({ s }) {
+export function Shuffle({ s }) {
   const total = s.firstPick.reduce((a, b) => a + b, 0);
   const even = total / s.firstPick.length;
   return (
@@ -135,7 +135,7 @@ function Shuffle({ s }) {
   );
 }
 
-function Notifications({ n }) {
+export function Notifications({ n }) {
   return (
     <Section id="notifications" title="Notifications" subtitle={range(n.span)}>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -148,9 +148,13 @@ function Notifications({ n }) {
   );
 }
 
-function TimeZones({ z }) {
+export function TimeZones({ z }) {
   return (
-    <Section id="time-zones" title="Where your phone thought it was" subtitle={`Your phone’s time zone each day. Your Places page goes by country, so trips inside ${z.home === 'Eastern' ? 'the US' : 'one country'} only show up here.`}>
+    <Section
+      id="time-zones"
+      title="Where your phone thought it was"
+      subtitle={`Your phone’s time zone each day. Your Places page goes by country, so trips inside ${z.home === 'Eastern' ? 'the US' : 'one country'} only show up here.`}
+    >
       <Card>
         <ZoneStrip days={z.days} zones={z.zones} homeIndex={z.homeIndex} />
       </Card>
@@ -173,7 +177,7 @@ function TimeZones({ z }) {
 
 const onOff = (b) => (b ? 'On' : 'Off');
 
-function Setup({ s, cmds }) {
+export function Setup({ s, cmds }) {
   const a = s.audio;
   return (
     <Section id="setup" title="Your setup" subtitle="Devices, app settings, and what Spotify saw around you.">
@@ -185,12 +189,12 @@ function Setup({ s, cmds }) {
                 <li key={d.name} className="flex justify-between gap-3">
                   <span className="min-w-0">
                     <span className="block truncate">{d.name}</span>
-                    <span className="block text-xs text-[#9c9c9c]">
+                    <span className="block text-xs text-muted">
                       {d.type}
                       {d.updates ? ` · Spotify updated ${f.plural(d.updates, 'time')}` : ''}
                     </span>
                   </span>
-                  <span className="shrink-0 tabular-nums text-[#9c9c9c]">{d.pct}%</span>
+                  <span className="shrink-0 tabular-nums text-muted">{d.pct}%</span>
                 </li>
               ))}
             </ul>
@@ -208,7 +212,7 @@ function Setup({ s, cmds }) {
                 ['Mono audio', onOff(a.mono)],
               ].map(([k, v]) => (
                 <div key={k}>
-                  <dt className="text-xs text-[#9c9c9c]">{k}</dt>
+                  <dt className="text-xs text-muted">{k}</dt>
                   <dd>{v}</dd>
                 </div>
               ))}
@@ -235,27 +239,45 @@ function Setup({ s, cmds }) {
   );
 }
 
-export default function BehindTheScenes({ tech }) {
-  const S = tech.scenes;
-  const src = tech.source;
+export function Radar({ r }) {
+  const range2 = `${f.dateShort(r.span.first)} – ${f.dateShortYear(r.span.last)}`;
+  const rows = [
+    ...(r.near ? r.near.names.map((name, k) => [`Wi-Fi: ${name}`, r.near.points.filter((p) => p[0] === 0 && p[4] === k).length]) : []),
+    ...(r.near ? [['Nearby Spotify users', r.near.counts[1]]] : []),
+    ...(r.ble ? r.ble.types.map((name, k) => [`Bluetooth: ${name}`, r.ble.points.filter((p) => p[4] === k).length]) : []),
+  ].sort((a, b) => b[1] - a[1]);
   return (
-    <>
-      <Section id="scenes" title="Behind the scenes" subtitle={`From Spotify’s technical logs, ${range(src)}. Most of it covers only the last few months.`}>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatTile label="Kinds of events logged" value={f.int(src.kinds)} note={`${f.int(src.read)} used here; the rest are never opened`} />
-          {S.data && <StatTile label="Data streamed" value={gb(S.data.streamedGB)} />}
-          {S.notifications && <StatTile label="Notifications" value={f.int(S.notifications.received)} note={`${f.int(S.notifications.tapped)} tapped`} />}
-          {S.shuffle && <StatTile label="Shuffles" value={f.int(S.shuffle.shuffles)} />}
-        </div>
-        <p className="mt-3 text-xs text-pretty text-[#9c9c9c]">Never read: Bluetooth addresses, IP addresses, tokens, share links, or the phones and devices of people near you.</p>
-      </Section>
-      {S.data && <Data d={S.data} />}
-      {S.algorithms && <Algorithms rows={S.algorithms} />}
-      {S.onRepeat && <OnRepeat o={S.onRepeat} />}
-      {S.shuffle && <Shuffle s={S.shuffle} />}
-      {S.timeZones && <TimeZones z={S.timeZones} />}
-      {S.notifications && <Notifications n={S.notifications} />}
-      {S.setup && <Setup s={S.setup} cmds={S.commands} />}
-    </>
+    <Section id="radar" title="Spotify’s radar" subtitle={`Everything the app logged around you, ${range2}: speakers and TVs on Wi-Fi, other people’s Spotify, and every Bluetooth device it scanned.`}>
+      <div className="flex flex-col gap-3">
+        {r.near && (
+          <RadarCard title="Wi-Fi devices and nearby Spotify users" subtitle="Closer to the middle = logged more often. Hover a dot for details." file="spotify-radar-wifi-users">
+            {(p) => <NearRadar R={r} {...p} />}
+          </RadarCard>
+        )}
+        {r.ble && (
+          <RadarCard title="Bluetooth devices" subtitle="Closer to the middle = stronger signal; bigger dot = seen more times. Hover a dot for details." file="spotify-radar-bluetooth">
+            {(p) => <BluetoothRadar R={r} {...p} />}
+          </RadarCard>
+        )}
+      </div>
+      <TableView caption="What the radar logged, by type" columns={['Type', { label: 'Different ones', align: 'right' }]} rows={rows.map(([k, v]) => [k, f.int(v)])} />
+    </Section>
+  );
+}
+
+/** The page's opening section: what the logs are and a few headline numbers. */
+export function Intro({ S, src }) {
+  return (
+    <Section id="scenes" title="Behind the scenes" subtitle={`From Spotify’s technical logs, ${range(src)}. Most of it covers only the last few months.`}>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label="Kinds of events logged" value={f.int(src.kinds)} note={`${f.int(src.read)} used here; the rest are never opened`} />
+        {S.data && <StatTile label="Data streamed" value={gb(S.data.streamedGB)} />}
+        {S.notifications && <StatTile label="Notifications" value={f.int(S.notifications.received)} note={`${f.int(S.notifications.tapped)} tapped`} />}
+        {S.shuffle && <StatTile label="Shuffles" value={f.int(S.shuffle.shuffles)} />}
+      </div>
+      <p className="mt-3 text-xs text-pretty text-muted">
+        Never read: your Bluetooth addresses, IP addresses, sign-in tokens or share links. Nearby devices appear only as anonymous dots on the radar; their ids are never kept.
+      </p>
+    </Section>
   );
 }

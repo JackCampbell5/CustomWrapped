@@ -1,7 +1,9 @@
 // Reads Spotify's "Technical Log Information" export: hundreds of event files, most of them noise.
 // Only the event types below are opened, and from each row only the listed fields are kept, so
-// Bluetooth MAC addresses, IP hashes, tokens, share links and other people's nearby devices never
-// make it past this file. Every row also keeps its time and which of your devices logged it.
+// your Bluetooth MAC addresses, IP hashes, auth tokens and share links never make it past this file.
+// Nearby devices (Bluetooth, Wi-Fi, Spotify Jam) keep an id or token only so the radar can tell them
+// apart; scenes.js counts with it and writes out anonymous points, never the id itself.
+// Every row also keeps its time and which of your devices logged it.
 import fs from 'node:fs';
 import path from 'node:path';
 import { readJson } from '../load.js';
@@ -32,8 +34,12 @@ export const EVENTS = {
   AudioStreamingSettingsReport: { bitrate: 'message_play_bitrate_wifi' },
   // The discovered device id is only counted (how many different TVs and speakers), never written out.
   ConnectDeviceDiscovered: { id: 'message_discovered_device_id', brand: 'message_discovered_brand_display_name', model: 'message_discovered_model_display_name', type: 'message_discovered_device_type' },
-  // Only your phone's clock and time zone; the nearby-device fields in these rows are never read.
-  BLEDeviceDiscoverySnapshot: { localTime: 'message_local_time', tz: 'message_timezone' },
+  // Your phone's clock and time zone, plus each nearby Bluetooth device's signal strength and type for
+  // the radar. The device id only tells devices apart while building; it is never written out.
+  BLEDeviceDiscoverySnapshot: { localTime: 'message_local_time', tz: 'message_timezone', id: 'message_ble_device_id', rssi: 'message_rssi', bleType: 'message_device_type' },
+  // Other people's Spotify Jam broadcasts your phone picked up. The token is only counted, never written out.
+  JamNearbyBroadcastTokenDetected: { token: 'message_token' },
+  PeriodicLocationPermissionsCheck: { status: 'message_permission_status' },
   ConnectionInfo: { reach: 'message_reachability_type' },
 };
 

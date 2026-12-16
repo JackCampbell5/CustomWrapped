@@ -233,7 +233,8 @@ export function buildClock(scope, plays) {
     v[0] += Math.sin(a) * p.msPlayed;
     v[1] += Math.cos(a) * p.msPlayed;
     v[2] += p.msPlayed;
-    if (episode ? p.show : !p.unknown && p.track) {
+    // Hidden songs (data/hidden.local.json) add their minutes but never win a cell.
+    if (episode ? p.show : !p.unknown && !p.hidden && p.track) {
       const cell = g.cells[ri];
       let m = cell.get(p.hour);
       if (!m) cell.set(p.hour, (m = new Map()));

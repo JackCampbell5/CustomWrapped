@@ -178,7 +178,7 @@ export function buildSlides(s, index, actions, history, tech) {
           <M>
             <p className="text-[4cqw] font-bold opacity-75">It started on</p>
             <Title size="8.5cqw">{f.dateMed(ta.firstPlayEver.date)}</Title>
-            <Sub>with “{ta.firstPlayEver.track}”</Sub>
+            {ta.firstPlayEver.track && <Sub>with “{ta.firstPlayEver.track}”</Sub>}
           </M>
         )}
         {ta.peakMonth && (

@@ -7,7 +7,7 @@ export function QuirkList({ title, subtitle, items, value, kind = 'tracks' }) {
   return (
     <Card title={title} subtitle={subtitle}>
       {!items?.length ? (
-        <p className="text-sm text-[#9c9c9c]">Nothing yet.</p>
+        <p className="text-sm text-muted">Nothing yet.</p>
       ) : (
         <ol className="flex flex-col gap-2">
           {items.slice(0, 5).map((x, i) => (
@@ -15,9 +15,9 @@ export function QuirkList({ title, subtitle, items, value, kind = 'tracks' }) {
               <Art kind={kind} item={x} small round={kind === 'artists'} className="h-9 w-9 shrink-0 rounded" />
               <span className="min-w-0 flex-1 text-sm">
                 <span className="block truncate">{x.name}</span>
-                {x.artist && <span className="block truncate text-xs text-[#9c9c9c]">{x.artist}</span>}
+                {x.artist && <span className="block truncate text-xs text-muted">{x.artist}</span>}
               </span>
-              <span className="shrink-0 text-xs tabular-nums text-[#9c9c9c]">{value(x)}</span>
+              <span className="shrink-0 text-xs tabular-nums text-muted">{value(x)}</span>
             </li>
           ))}
         </ol>
@@ -26,7 +26,7 @@ export function QuirkList({ title, subtitle, items, value, kind = 'tracks' }) {
   );
 }
 
-export default function DeepCuts({ s, onPick }) {
+export default function DeepCuts({ s }) {
   const q = s.quirks;
   return (
     <Section id="quirks" title="Deep cuts & quirks">
@@ -55,21 +55,31 @@ export default function DeepCuts({ s, onPick }) {
             .filter(([, m]) => m)
             .map(([label, m]) => (
               <div key={label} className="mb-3">
-                <p className="text-sm text-[#9c9c9c]">{label}</p>
+                <p className="text-sm text-muted">{label}</p>
                 <p className="text-2xl font-semibold">{f.clock(m.time)}</p>
                 <p className="truncate text-sm">
-                  {m.name} <span className="text-[#9c9c9c]">· {m.artist ?? m.show} · {f.dateShortYear(m.date)}</span>
+                  {m.name}{' '}
+                  <span className="text-muted">
+                    · {m.artist ?? m.show} · {f.dateShortYear(m.date)}
+                  </span>
                 </p>
               </div>
             ))}
         </Card>
       </div>
-      <Card
-        title={s.year ? 'Soundtrack of the year' : 'Soundtrack, month by month'}
-        subtitle={s.year ? "Each month's most-played song. Pick one to see its history." : 'Your #1 song for every month since you joined. Pick a cover to see its history.'}
-        className="mt-3"
-      >
-        <Soundtrack soundtrack={q.soundtrack} isAll={!s.year} onPick={onPick} />
+    </Section>
+  );
+}
+
+export function SoundtrackSection({ s, onPick }) {
+  return (
+    <Section
+      id="soundtrack"
+      title={s.year ? 'Soundtrack of the year' : 'Soundtrack, month by month'}
+      subtitle={s.year ? "Each month's most-played song. Pick one to see its history." : 'Your #1 song for every month since you joined. Pick a cover to see its history.'}
+    >
+      <Card>
+        <Soundtrack soundtrack={s.quirks.soundtrack} isAll={!s.year} onPick={onPick} />
       </Card>
     </Section>
   );

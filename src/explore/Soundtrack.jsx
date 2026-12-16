@@ -47,7 +47,7 @@ function YearWall({ months: all, onPick }) {
         const label = f.monthName(m.month);
         if (!t)
           return (
-            <li key={m.month} className="flex aspect-square flex-col justify-end rounded-xl border border-dashed border-white/15 p-3 text-sm text-[#9c9c9c]">
+            <li key={m.month} className="flex aspect-square flex-col justify-end rounded-xl border border-dashed border-strong/15 p-3 text-sm text-muted">
               <span className="font-semibold uppercase tracking-wider">{label.slice(0, 3)}</span>
               No listening
             </li>
@@ -71,8 +71,8 @@ function YearWall({ months: all, onPick }) {
                   </span>
                 )}
               </span>
-              <span className="mt-2 block truncate text-sm font-semibold text-[#efefef] group-hover:underline">{t.name}</span>
-              <span className="block truncate text-xs text-[#9c9c9c]">
+              <span className="mt-2 block truncate text-sm font-semibold text-fg group-hover:underline">{t.name}</span>
+              <span className="block truncate text-xs text-muted">
                 {t.artist} · {f.int(t.plays)} plays
               </span>
             </button>
@@ -101,7 +101,7 @@ function AllTimeMosaic({ months, onPick }) {
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
       <div>
-        <div aria-hidden="true" className="grid grid-cols-[2.75rem_repeat(12,minmax(0,1fr))] gap-1.5 pb-1.5 text-center text-xs text-[#9c9c9c]">
+        <div aria-hidden="true" className="grid grid-cols-[2.75rem_repeat(12,minmax(0,1fr))] gap-1.5 pb-1.5 text-center text-xs text-muted">
           <span />
           {MONTHS.map((m) => (
             <span key={m}>{m.slice(0, 1)}</span>
@@ -110,11 +110,11 @@ function AllTimeMosaic({ months, onPick }) {
         <ol className="flex flex-col gap-1.5">
           {years.map((y) => (
             <li key={y} className="grid grid-cols-[2.75rem_repeat(12,minmax(0,1fr))] items-center gap-1.5">
-              <span className="text-xs font-semibold tabular-nums text-[#9c9c9c]">{y}</span>
+              <span className="text-xs font-semibold tabular-nums text-muted">{y}</span>
               {MONTHS.map((_, i) => {
                 const key = `${y}-${String(i + 1).padStart(2, '0')}`;
                 const t = byMonth.get(key)?.track;
-                if (!t) return <span key={key} aria-hidden="true" className="aspect-square rounded-md bg-white/[0.03]" />;
+                if (!t) return <span key={key} aria-hidden="true" className="aspect-square rounded-md bg-strong/[0.03]" />;
                 return (
                   <button
                     key={key}
@@ -133,9 +133,9 @@ function AllTimeMosaic({ months, onPick }) {
         </ol>
       </div>
       <div className="flex flex-col gap-6">
-        <div className="rounded-xl bg-white/[0.04] p-4">
+        <div className="rounded-xl bg-strong/[0.04] p-4">
           <p className="font-display text-4xl font-extrabold tabular-nums">{unique === months.length ? 'Never twice' : f.int(unique)}</p>
-          <p className="mt-1 text-sm text-pretty text-[#9c9c9c]">
+          <p className="mt-1 text-sm text-pretty text-muted">
             {unique === months.length
               ? `${f.int(months.length)} months, ${f.int(unique)} different #1 songs. No song has ever topped two months.`
               : `different #1 songs across ${f.int(months.length)} months.`}
@@ -143,7 +143,7 @@ function AllTimeMosaic({ months, onPick }) {
         </div>
         {topArtists.length > 0 && (
           <div>
-            <h4 className="text-sm font-semibold text-[#efefef]">Most months as your top artist</h4>
+            <h4 className="text-sm font-semibold text-fg">Most months as your top artist</h4>
             <ol className="mt-3 flex flex-col gap-2.5">
               {topArtists.map((a) => (
                 <li key={a.key}>
@@ -154,7 +154,7 @@ function AllTimeMosaic({ months, onPick }) {
                   >
                     <Art kind="artists" item={a} small round className="h-9 w-9 shrink-0" />
                     <span className="min-w-0 flex-1 truncate font-semibold">{a.name}</span>
-                    <span className="shrink-0 text-xs tabular-nums text-[#9c9c9c]">{a.n} months</span>
+                    <span className="shrink-0 text-xs tabular-nums text-muted">{a.n} months</span>
                   </button>
                 </li>
               ))}
@@ -163,8 +163,8 @@ function AllTimeMosaic({ months, onPick }) {
         )}
         {top.length > 0 && (
           <div>
-            <h4 className="text-sm font-semibold text-[#efefef]">Longest reigns</h4>
-            <p className="mt-0.5 text-sm text-[#9c9c9c]">Most months as your #1 song</p>
+            <h4 className="text-sm font-semibold text-fg">Longest reigns</h4>
+            <p className="mt-0.5 text-sm text-muted">Most months as your #1 song</p>
             <ol className="mt-3 flex flex-col gap-3">
               {top.map((r) => (
                 <li key={r.track.key}>
@@ -172,11 +172,11 @@ function AllTimeMosaic({ months, onPick }) {
                     <Art kind="tracks" item={r.track} small className="h-11 w-11 shrink-0 rounded-md" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{r.track.name}</span>
-                      <span className="block truncate text-xs text-[#9c9c9c]">
+                      <span className="block truncate text-xs text-muted">
                         {r.track.artist} · {r.months.map(f.monthYear).join(', ')}
                       </span>
                     </span>
-                    <span className="shrink-0 text-xs tabular-nums text-[#9c9c9c]">{r.months.length} mo</span>
+                    <span className="shrink-0 text-xs tabular-nums text-muted">{r.months.length} mo</span>
                   </button>
                 </li>
               ))}

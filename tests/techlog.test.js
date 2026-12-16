@@ -10,6 +10,8 @@ import { buildLibrary, outputKind, outputName } from '../scripts/lib/techlog/com
 import { buttons, daylists, outputs, speech, volume } from '../scripts/lib/techlog/fall.js';
 import { scorecard, shuffle, timeZones } from '../scripts/lib/techlog/scenes.js';
 import { buildTechlog } from '../scripts/lib/techlog/index.js';
+import { radar } from '../scripts/lib/techlog/radar.js';
+import { ONCE_AT, noise, seenDistance, seenT, signalT } from '../src/explore/viz/radarLayout.js';
 
 const fixtures = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures');
 const T0 = Date.parse('2026-10-01T16:00:00Z');
@@ -153,5 +155,72 @@ describe('behind the scenes', () => {
 
   it('builds nothing from logs with nothing usable', () => {
     expect(buildTechlog({ events: {}, kinds: 1 }, { streaming: [] })).toBe(null);
+  });
+});
+
+describe('Spotify’s radar', () => {
+  const name = (brand, model) => (/ps5/i.test(model ?? '') ? 'PlayStation' : /home mini/i.test(model ?? '') ? 'Google Home Mini' : null);
+  // 30 one-time Bluetooth strangers, one close repeat visitor, a speaker seen often, a console, two Jam users.
+  const ev = {
+    BLEDeviceDiscoverySnapshot: [
+      ...Array.from({ length: 30 }, (_, i) => row(at(i * 7), { id: `AA:BB:CC:00:00:${String(i).padStart(2, '0')}`, rssi: -90, bleType: i % 2 ? 'ios_like' : 'unknown', localTime: '2026-10-01T12:00:00-04:00' })),
+      ...[0, 1, 2].map((d) => row(at(d * 1440 + 5), { id: 'SECRET-MAC', rssi: -50 - d, bleType: 'unknown', localTime: '2026-10-01T12:05:00-04:00' })),
+    ],
+    ConnectDeviceDiscovered: [
+      ...Array.from({ length: 12 }, (_, i) => row(at(i * 60), { id: 'speaker-secret-id', model: 'Google Home Mini', type: 'cast_audio' })),
+      row(at(30), { id: 'console-secret-id', model: 'ps5', type: 'game_console' }),
+      ...Array.from({ length: 16 }, (_, i) => row(at(i), { id: `tv-${i}`, model: 'Stream TV', type: 'tv' })),
+    ],
+    JamNearbyBroadcastTokenDetected: [row(at(1), { token: 'TOKEN-A' }), row(at(2), { token: 'TOKEN-A' }), row(at(3), { token: 'TOKEN-B' })],
+    PeriodicLocationPermissionsCheck: Array.from({ length: 12 }, (_, i) => row(at(i), { status: 'NOT_GRANTED' })),
+  };
+  const r = radar(ev, name);
+
+  it('never writes out a device id, MAC address or Jam token', () => {
+    const json = JSON.stringify(r);
+    for (const secret of ['SECRET-MAC', 'AA:BB:CC', 'speaker-secret-id', 'console-secret-id', 'TOKEN-A', 'TOKEN-B', 'tv-1']) expect(json).not.toContain(secret);
+  });
+
+  it('counts each device once and keeps its strongest signal', () => {
+    expect(r.near.counts).toEqual([18, 2]);
+    expect(r.ble.count).toBe(31);
+    expect(r.ble.once).toBe(30);
+    expect(r.ble.apple).toBe(15);
+    expect(r.locationChecks).toBe(12);
+    const repeat = r.ble.points.find((p) => p[2] === 3);
+    expect(repeat[3]).toBe(-50);
+    expect(repeat[5]).toBe(3); // seen on three days
+  });
+
+  it('highlights the most-logged device, a console, the closest and most-seen Bluetooth devices', () => {
+    const near = r.near.highlights.map((h) => [h.why, r.near.names[r.near.points[h.i][4]] ?? 'user']);
+    expect(near[0]).toEqual(['Logged most often', 'Google Home Mini']);
+    expect(near[1]).toEqual(['A game console on a network I joined', 'PlayStation']);
+    expect(near[2][0]).toBe('The Spotify user near me most');
+    const ble = r.ble.highlights;
+    expect(ble[0].why).toBe('Closest to me');
+    expect(r.ble.points[ble[0].i][3]).toBe(-50);
+    expect(new Set(ble.map((h) => h.i)).size).toBe(ble.length); // one device never fills two slots
+  });
+});
+
+describe('radar layout', () => {
+  it('puts seen-once in the outer band and more often closer in', () => {
+    for (let i = 0; i < 50; i++) expect(seenDistance(1, i)).toBeGreaterThanOrEqual(ONCE_AT);
+    expect(seenDistance(2, 0)).toBeLessThanOrEqual(ONCE_AT);
+    expect(seenT(10)).toBeLessThan(seenT(3));
+    expect(seenT(1000)).toBeCloseTo(0, 2);
+  });
+
+  it('maps strong Bluetooth signals to the middle', () => {
+    expect(signalT(-40)).toBe(0);
+    expect(signalT(-100)).toBe(1);
+    expect(signalT(-30)).toBe(0);
+    expect(signalT(-70)).toBeCloseTo(0.5);
+  });
+
+  it('is deterministic', () => {
+    expect(noise(7, 1)).toBe(noise(7, 1));
+    expect(noise(7, 1)).not.toBe(noise(8, 1));
   });
 });

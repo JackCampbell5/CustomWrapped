@@ -10,10 +10,11 @@ import { loadRaw } from './lib/load.js';
 import { preparePlays, buildOutputs, attachEnrichment } from './lib/pipeline.js';
 import { buildViz } from './lib/viz/index.js';
 import { addModels } from './lib/normalize.js';
+import { loadHidden } from './lib/hidden.js';
 import { collectTargets, resolveTargets, buildMeta } from './lib/enrich.js';
 import { openCache } from './lib/spotify/cache.js';
 import { createAuth } from './lib/spotify/auth.js';
-import { createApi } from './lib/spotify/api.js';
+import { createApi, API_MAX_CALLS } from './lib/spotify/api.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -25,6 +26,8 @@ const rawDir = path.resolve(root, opt('--raw', 'data/raw'));
 const outDir = path.resolve(root, opt('--out', 'src/generated'));
 const cacheDir = path.resolve(root, 'data/cache');
 const noEnrich = args.includes('--no-enrich');
+// Spotify API calls allowed this run (each is logged); the rest wait for the next run.
+const maxCalls = Math.max(0, Number(opt('--max-calls', API_MAX_CALLS)) || 0);
 const log = (s) => console.log(s);
 
 async function main() {
@@ -46,7 +49,12 @@ async function main() {
     process.exit(1);
   }
 
-  const prepared = preparePlays(raw);
+  // Songs never to name (gitignored, like devices.local.json): see scripts/lib/hidden.js
+  const hiddenFile = path.join(root, 'data/hidden.local.json');
+  const hidden = loadHidden(hiddenFile);
+  for (const e of hidden.errors) console.warn(`  ! data/hidden.local.json: ${e}`);
+
+  const prepared = preparePlays(raw, { hidden: hidden.entries });
   const { report } = prepared;
   for (const f of report.files) {
     log(`  ${(f.format ?? 'unrecognized').padEnd(16)} ${String(f.plays).padStart(7)} plays  ${f.file}${f.dropped ? `  (${f.dropped} rows skipped)` : ''}`);
@@ -55,6 +63,11 @@ async function main() {
     `  ${prepared.plays.length} plays after dedup (${report.exactDuplicates} exact repeats, ${report.overlapDuplicates} account/extended overlaps removed); ` +
       `${report.albumsFilledLocally} albums filled from library/playlists`,
   );
+  if (hidden.entries.length) {
+    const matched = hidden.entries.length - report.hidden.unmatched.length;
+    log(`  hidden: ${matched} of ${hidden.entries.length} songs matched (${report.hidden.plays} plays; still counted in totals, never named)`);
+    for (const u of report.hidden.unmatched) console.warn(`  ! hidden song not found in your history: "${u.track}" by ${u.artist} (check the spelling)`);
+  }
 
   const outputs = buildOutputs(prepared, raw);
 
@@ -78,7 +91,7 @@ async function main() {
     const clientSecret = process.env.SPOTIFY_CLIENT_SECRET?.trim();
     if (clientId && clientSecret) {
       auth = createAuth({ clientId, clientSecret, cacheDir, log });
-      api = createApi({ auth, log });
+      api = createApi({ auth, maxCalls, log });
     } else {
       log('  ⚠ No SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET in .env: skipping API calls.');
       log('    The app still works and uses generated gradient art. See README to add keys.');
@@ -98,7 +111,7 @@ async function main() {
   };
 
   const process_ = await resolveTargets(targets, { api, cache, log, onForbidden });
-  if (api) log(`  ${process_.calls} API calls this run${process_.stoppedReason ? ` (stopped early: ${process_.stoppedReason})` : ''}`);
+  if (api) log(`  ${api.calls} API calls this run${process_.stoppedReason ? ` (stopped early: ${process_.stoppedReason})` : ''}`);
   const meta = buildMeta(targets, cache);
   if (meta) {
     attachEnrichment(outputs, prepared.plays, meta);

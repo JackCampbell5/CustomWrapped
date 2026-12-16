@@ -6,6 +6,23 @@
   --font-sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
   --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', system-ui, sans-serif;
   --color-ink: #0b0b10;
+
+  /* Explore palette: light-dark() follows color-scheme, so these switch with the light/dark toggle.
+     Values: validated reference palette, light and dark columns (src/explore/theme.js has the JS copy). */
+  --color-page: light-dark(#f9f9f9, #0b0b0b);
+  --color-sidebar: light-dark(#f2f2f2, #0e0e0e);
+  --color-surface: light-dark(#ffffff, #191919);
+  --color-fg: light-dark(#191919, #efefef); /* primary ink */
+  --color-fg2: light-dark(#3d3d3d, #c4c4c4); /* quieter ink, still body-text contrast */
+  --color-muted: light-dark(#666666, #9c9c9c); /* secondary ink: labels, captions, axes */
+  --color-line: light-dark(#e7e7e7, #303030); /* gridlines and hairlines */
+  --color-strong: light-dark(#000000, #ffffff); /* max-contrast ink; tints like bg-strong/10 are hover washes and borders */
+  --color-inv: light-dark(#ffffff, #000000); /* text on a bg-fg pill */
+  --color-warn: light-dark(#8a5d00, #d28e05); /* warning text (partial-year note) */
+  --color-link: light-dark(#1757ac, #338ced);
+  --color-well: light-dark(#f2f2f2, #121212); /* inset panel (picks editor) */
+  --color-up: light-dark(#006c10, #53c556); /* rank moved up */
+  --color-down: light-dark(#c42b2c, #eb6263); /* rank moved down */
 }
 
 /* Story slides use the display face throughout */
@@ -13,9 +30,17 @@
   font-family: var(--font-display);
 }
 
-/* Dark browser UI: scrollbars, form controls and the canvas before CSS loads. */
+/* Browser UI (scrollbars, form controls, canvas) and every light-dark() color follow color-scheme.
+   It tracks <meta name="color-scheme">, which src/lib/scheme.js sets: the user's choice on Explore
+   pages, always dark elsewhere. Without JS the meta stays "light dark" and the system setting wins. */
 :root {
-  color-scheme: dark;
+  color-scheme: light dark;
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+  }
 }
 
 html,
@@ -32,8 +57,8 @@ body,
 }
 
 body {
-  background: var(--color-ink);
-  color: #fff;
+  background: light-dark(#f9f9f9, var(--color-ink));
+  color: light-dark(#191919, #fff);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -67,7 +92,7 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--color-strong);
   outline-offset: 3px;
 }
 
@@ -87,7 +112,7 @@ body {
   background: transparent;
   border: 0;
   overflow: visible;
-  color: #efefef;
+  color: var(--color-fg);
 }
 .Drawer::backdrop {
   background: #000;
@@ -116,8 +141,8 @@ body {
   display: grid;
   grid-template-rows: auto 1fr;
   height: 100svh;
-  background: #141414;
-  border-right: 1px solid rgb(255 255 255 / 0.1);
+  background: light-dark(#f2f2f2, #141414);
+  border-right: 1px solid light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.1));
   overflow-y: auto;
   scroll-snap-align: start;
 }
@@ -149,7 +174,7 @@ body {
 
 /* "On this page" bar: a visible but quiet scrollbar (hiding it would leave no cue that it scrolls). */
 .jumpbar {
-  scrollbar-color: #474747 transparent;
+  scrollbar-color: light-dark(#c2c2c2, #474747) transparent;
 }
 
 @keyframes shelf-label-in {

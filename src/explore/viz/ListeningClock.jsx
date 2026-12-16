@@ -9,6 +9,7 @@ import { Art } from '../../components/Art.jsx';
 import { useViz } from '../../data/load.js';
 import * as f from '../../lib/format.js';
 import { usePrefersReducedMotion } from '../../lib/motion.js';
+import { useScheme } from '../../lib/scheme.js';
 import { centerClock } from '../tabs/shared.js';
 import { T, seqScale } from '../theme.js';
 import { Empty, Segmented, useTip } from '../ui.jsx';
@@ -83,7 +84,8 @@ export function ClockChart({ data, kind, innerRadius = 0.24, ringGap = 1.5, padA
 
   const grid = data[kind];
   const N = data.rings.length;
-  const { color } = useMemo(() => makeColor(grid, colorScale), [grid, colorScale]);
+  const scheme = useScheme(); // the ramp flips between light and dark
+  const { color } = useMemo(() => makeColor(grid, colorScale), [grid, colorScale, scheme]); // eslint-disable-line react-hooks/exhaustive-deps
   const px = Math.max(240, Math.min(width, size));
   const k = V / px;
   const small = px < 460;
@@ -253,9 +255,9 @@ export function ClockChart({ data, kind, innerRadius = 0.24, ringGap = 1.5, padA
                 const [x2, y2] = pt(a, R);
                 return (
                   <>
-                    <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#0b0b0b" strokeWidth={5 * k} strokeLinecap="round" />
+                    <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={T.page} strokeWidth={5 * k} strokeLinecap="round" />
                     <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={T.text} strokeWidth={2 * k} strokeLinecap="round" />
-                    <circle cx={x2} cy={y2} r={4 * k} fill={T.text} stroke="#0b0b0b" strokeWidth={1.5 * k} />
+                    <circle cx={x2} cy={y2} r={4 * k} fill={T.text} stroke={T.page} strokeWidth={1.5 * k} />
                   </>
                 );
               })()}
@@ -294,7 +296,7 @@ export function ClockChart({ data, kind, innerRadius = 0.24, ringGap = 1.5, padA
               })}
               {grid.map((_, i) =>
                 ringLabelAt(i) ? (
-                  <text key={i} x="0" y={-(r0 + (i + 0.5) * th) + fs * 0.35} textAnchor="middle" fill={T.text} fontSize={fs * 0.9} fontWeight="600" stroke="#0b0b0b" strokeWidth={3 * k} paintOrder="stroke" strokeLinejoin="round">
+                  <text key={i} x="0" y={-(r0 + (i + 0.5) * th) + fs * 0.35} textAnchor="middle" fill={T.text} fontSize={fs * 0.9} fontWeight="600" stroke={T.page} strokeWidth={3 * k} paintOrder="stroke" strokeLinejoin="round">
                     {shortRing(i)}
                   </text>
                 ) : null,
@@ -310,7 +312,7 @@ export function ClockChart({ data, kind, innerRadius = 0.24, ringGap = 1.5, padA
 function Fact({ big, children }) {
   return (
     <div>
-      <p className="font-display text-3xl font-extrabold tabular-nums text-[#efefef]">{big}</p>
+      <p className="font-display text-3xl font-extrabold tabular-nums text-fg">{big}</p>
       <p className="mt-1 text-pretty">{children}</p>
     </div>
   );

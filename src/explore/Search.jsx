@@ -76,10 +76,10 @@ export default function Search({ picked, onPicked }) {
             setQ(e.target.value);
           }}
           placeholder="Search any artist, song or podcast…"
-          className="w-full rounded-xl border border-white/10 bg-[#191919] px-4 py-3 text-[#efefef] placeholder:text-[#9c9c9c] focus:border-[#338ced]"
+          className="w-full rounded-xl border border-strong/10 bg-surface px-4 py-3 text-fg placeholder:text-muted focus:border-link"
         />
         <ul className="mt-2 flex max-h-96 flex-col gap-1 overflow-auto" aria-label="Search results">
-          {q.length >= 2 && lookup && !results.length && <li className="px-2 py-3 text-sm text-[#9c9c9c]">Nothing found for “{q}”.</li>}
+          {q.length >= 2 && lookup && !results.length && <li className="px-2 py-3 text-sm text-muted">Nothing found for “{q}”.</li>}
           {results.map(({ kind, item }) => (
             <li key={`${kind}-${item.k}`}>
               <button
@@ -87,12 +87,12 @@ export default function Search({ picked, onPicked }) {
                   setSel({ kind, item });
                   onPicked?.();
                 }}
-                className={`flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-white/5 ${sel?.item === item ? 'bg-white/10' : ''}`}
+                className={`flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-strong/5 ${sel?.item === item ? 'bg-strong/10' : ''}`}
               >
                 <Art kind={kind} item={{ k: item.k, name: item.n, artist: item.a }} small round={kind === 'artists'} className="h-9 w-9 shrink-0 rounded-md" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-[#efefef]">{item.n}</span>
-                  <span className="block truncate text-xs text-[#9c9c9c]">
+                  <span className="block truncate text-sm font-medium text-fg">{item.n}</span>
+                  <span className="block truncate text-xs text-muted">
                     {KIND_LABEL[kind]}
                     {item.a ? ` · ${item.a}` : ''} · {int(item.p)} plays
                   </span>
@@ -118,9 +118,9 @@ function Detail({ sel, lookup, onPick }) {
       <div className="flex items-center gap-4">
         <Art kind={kind} item={{ k: item.k, name: item.n, artist: item.a }} round={kind === 'artists'} className="h-20 w-20 shrink-0 rounded-xl" />
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#9c9c9c]">{KIND_LABEL[kind]} · all-time history</p>
-          <p className="truncate text-2xl font-bold text-[#efefef]">{item.n}</p>
-          {item.a && <p className="truncate text-[#9c9c9c]">{item.a}</p>}
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted">{KIND_LABEL[kind]} · all-time history</p>
+          <p className="truncate text-2xl font-bold text-fg">{item.n}</p>
+          {item.a && <p className="truncate text-muted">{item.a}</p>}
         </div>
       </div>
       <dl className="mt-5 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
@@ -130,32 +130,32 @@ function Detail({ sel, lookup, onPick }) {
           ['First played', dateMed(item.f)],
           ['Last played', dateMed(item.l)],
         ].map(([k, v]) => (
-          <div key={k} className="rounded-xl bg-white/[0.04] p-3">
-            <dt className="text-[#9c9c9c]">{k}</dt>
-            <dd className="mt-0.5 font-semibold text-[#efefef]">{v}</dd>
+          <div key={k} className="rounded-xl bg-strong/[0.04] p-3">
+            <dt className="text-muted">{k}</dt>
+            <dd className="mt-0.5 font-semibold text-fg">{v}</dd>
           </div>
         ))}
       </dl>
       {item.p ? (
         <>
-          <p className="mt-5 text-sm text-[#9c9c9c]">
+          <p className="mt-5 text-sm text-muted">
             Plays per month{peak?.plays ? ` · peak ${int(peak.plays)} in ${new Date(`${peak.month}-15`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : ''}
           </p>
           <HistoryChart rows={rows} color={kind === 'shows' ? PODCAST : MUSIC} />
         </>
       ) : (
-        <p className="mt-5 text-sm text-[#9c9c9c]">Never played for 30 seconds or more, so there's no monthly history. Every play was a quick skip.</p>
+        <p className="mt-5 text-sm text-muted">Never played for 30 seconds or more, so there's no monthly history. Every play was a quick skip.</p>
       )}
       {theirTracks.length > 0 && (
         <div className="mt-4">
-          <p className="mb-2 text-sm text-[#9c9c9c]">Your most-played {item.n} songs</p>
+          <p className="mb-2 text-sm text-muted">Your most-played {item.n} songs</p>
           <ol className="grid gap-1 sm:grid-cols-2">
             {theirTracks.map((t, i) => (
               <li key={t.k}>
-                <button onClick={() => onPick({ kind: 'tracks', item: t })} className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-sm hover:bg-white/5">
-                  <span className="w-5 text-right text-[#9c9c9c] tabular-nums">{i + 1}</span>
-                  <span className="min-w-0 flex-1 truncate text-[#efefef]">{t.n}</span>
-                  <span className="tabular-nums text-[#9c9c9c]">{int(t.p)}</span>
+                <button onClick={() => onPick({ kind: 'tracks', item: t })} className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-sm hover:bg-strong/5">
+                  <span className="w-5 text-right text-muted tabular-nums">{i + 1}</span>
+                  <span className="min-w-0 flex-1 truncate text-fg">{t.n}</span>
+                  <span className="tabular-nums text-muted">{int(t.p)}</span>
                 </button>
               </li>
             ))}
